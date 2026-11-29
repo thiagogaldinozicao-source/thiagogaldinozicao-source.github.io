@@ -37,7 +37,7 @@
   {
     "arquivo": "index.html",
     "bytes": 161010,
-    "sha256": "3794c26af6e421b3b7f4bbab4527a8a119d3a9be1ec653b287d8e5c67dd2894b"
+    "sha256": "a5958b4c2d7e697d924a2c9918ecde56a12572074e7a09b0b20bd86b479b07bb"
   },
   {
     "arquivo": "shared-20261113/analytics.css",
@@ -102,7 +102,7 @@
   {
     "arquivo": "shared-20261113/index.html",
     "bytes": 160466,
-    "sha256": "d29d4afb4939bdaa6175be22d207b2255e04e7ef6b14ab8363b81045ef8dfffa"
+    "sha256": "898a6295db28403d6f37d601ab31d606972eb596522bc26ced3c73583cc2d57f"
   },
   {
     "arquivo": "shared-20261113/instagram-insights.js",
@@ -116,8 +116,8 @@
   },
   {
     "arquivo": "shared-20261113/isis.js",
-    "bytes": 7397,
-    "sha256": "d1ed44e8fc18ba372fff8f6f33a4fdb776828eb2a2ec6a90dabe19eb139b7ee1"
+    "bytes": 7449,
+    "sha256": "2b7b0a8fdfef0c352b480e53eaa7c426a521c5bc5e670aea3a92a3dc855e7b4f"
   },
   {
     "arquivo": "shared-20261113/legacy.js",
@@ -136,8 +136,8 @@
   },
   {
     "arquivo": "shared-20261113/metricool-insights.js",
-    "bytes": 8904,
-    "sha256": "18320410187e994d075c68aa451587609585b7a8021b96884e96619061467bd1"
+    "bytes": 8917,
+    "sha256": "f8c7ba873f3823452530bf887a23ea6089863176fc48d8376d8241a8825face2"
   },
   {
     "arquivo": "shared-20261113/metricool-model.js",
@@ -181,13 +181,13 @@
   },
   {
     "arquivo": "shared-20261113/variedade-model.js",
-    "bytes": 16084,
-    "sha256": "51807e81252346a5abebceb7ebcec840c15a7c4b2e35d4bbcc80c12c1ff6f717"
+    "bytes": 18169,
+    "sha256": "430193b9692b3124a9e19c7ca1145583e695cd7a832777240387adcc5922b1af"
   },
   {
     "arquivo": "shared-20261113/variedade-studio.js",
-    "bytes": 18629,
-    "sha256": "7bcbc036b945f7ddedd020f43511208078f5f3144f87e33699a2a4c78cf042d4"
+    "bytes": 16774,
+    "sha256": "65dbe58b090db88f4ecda6cc47c928996598081ad5bab35847617db96290b8bf"
   },
   {
     "arquivo": "shared-20261113/vendas-model.js",
