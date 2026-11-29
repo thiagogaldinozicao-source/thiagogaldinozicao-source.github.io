@@ -100,3 +100,13 @@ Isis cuida do Instagram e é a apresentadora principal dos Stories e Reels. Os s
 ## Roteiro de 19/11/2026
 
 Sequência aprovada para Isis: 14 Pro Max 128 GB e 15 Pro Max 256 GB, oito Stories em seis blocos, Capa Devia compatível quando disponível e chamada MAX. Três ofertas opcionais intercaladas, sem fala obrigatória, com Pix, 12 parcelas e total conforme tabela pública do catálogo. Extras não aumentam o checklist principal. Somente 19/11; demais dias e folgas preservados.
+
+
+## Variedade vigente — 24/11/2026
+
+Isis principal; Karina ocasional; dono participa quando combinado e a Isis é lembrada no dia anterior. Guias por dia da semana, alternados por segmento: iPhones seminovos e novos, Androids Xiaomi/Redmi/POCO/Realme, carregadores, fones/JBL quando identificado, caixas com a marca real, capinhas e películas. Foto/clipe com oferta simples pode substituir fala. Uma criação leve semanal, preferencialmente quinta, aproveita a vaga anterior; trend depende de referência real escolhida pela equipe, com alternativa de humor original. Sem dança obrigatória, cobrança de extras ou trabalho aos domingos/feriados. Preço ausente é sob consulta; parcelas só com condições confirmadas e total. Marcações, dados anteriores e acessos preservados.
+
+
+## Sabrina — orientação final de 29/11/2026
+
+Somente sábado (13h–20h aproximadamente) e domingo (plantão online 12h–19h para dúvidas e orçamentos). Começar com foto/arte simples e texto; sem exigir gravação, rosto ou fala. Evoluir para clips de produto/mãos só quando confortável, sem prazo ou cobrança. Isis e Karina continuam de folga no domingo. Não anunciar expediente normal nem convidar para visita sem combinar. A publicação preserva os dias anteriores e todos os registros compartilhados.

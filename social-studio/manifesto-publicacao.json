@@ -1,8 +1,8 @@
 [
   {
     "arquivo": "PROJETO.md",
-    "bytes": 13625,
-    "sha256": "061184653061012d613851c51ab33aafe95b67bfaa58a5f5239d62daa03952bf"
+    "bytes": 14934,
+    "sha256": "75fc2b92519f82da93964e7106a25de263b6e8358f097d2239fe1d7541284de4"
   },
   {
     "arquivo": "analytics.css",
@@ -36,8 +36,8 @@
   },
   {
     "arquivo": "index.html",
-    "bytes": 160774,
-    "sha256": "f6665d93173c9acc3912b1d182bd663cc8d584de2db95dfe282e5d22771c7eab"
+    "bytes": 161010,
+    "sha256": "f3e45e8d42a38242085f7ba2eedc7e727d23db2beec3771037357c214c5229d3"
   },
   {
     "arquivo": "shared-20261113/analytics.css",
@@ -101,13 +101,13 @@
   },
   {
     "arquivo": "shared-20261113/index.html",
-    "bytes": 160278,
-    "sha256": "1640a6a411542ce57478af0a21d6608e9109967e69bd0d10e12ab9abd2541715"
+    "bytes": 160466,
+    "sha256": "53400b275b558fffcff4f1ba4968b5918a8d571848a1970a0cd564631fc36055"
   },
   {
     "arquivo": "shared-20261113/instagram-insights.js",
-    "bytes": 5721,
-    "sha256": "0e2ae6dab5f31916c0fd51786a85f615a20ef7aecb2e9475ec55cd6129d932bc"
+    "bytes": 5785,
+    "sha256": "e8838716e850b521afda7458d61f3ae0348e9be510e7285a8e4e8ca92dc415fc"
   },
   {
     "arquivo": "shared-20261113/isis.css",
@@ -116,8 +116,8 @@
   },
   {
     "arquivo": "shared-20261113/isis.js",
-    "bytes": 6432,
-    "sha256": "f029294233f8af0cf9674a10bf90f600e77f83256368774666e23cb1d0dfb432"
+    "bytes": 7397,
+    "sha256": "d1ed44e8fc18ba372fff8f6f33a4fdb776828eb2a2ec6a90dabe19eb139b7ee1"
   },
   {
     "arquivo": "shared-20261113/legacy.js",
@@ -155,6 +155,11 @@
     "sha256": "bb081f866e5bae5c073fc8525231b7158bf826008eb39837c8d16bab849070b5"
   },
   {
+    "arquivo": "shared-20261113/roteiro-dia23.js",
+    "bytes": 6886,
+    "sha256": "b38a0a384d51d67a8ebe8941f2f70036b80e9c333cb12d71367e2b1645eaf3a3"
+  },
+  {
     "arquivo": "shared-20261113/roteiros-20261117.js",
     "bytes": 10159,
     "sha256": "ed6029162219827c8241927e16aad446b6b0d16866fac8403aa18aae8e4e2da6"
@@ -175,14 +180,24 @@
     "sha256": "afb814b2de7ac6d75e0a281cf281c65dd5d55661de764b678adefd7d98188a81"
   },
   {
+    "arquivo": "shared-20261113/variedade-model.js",
+    "bytes": 16084,
+    "sha256": "51807e81252346a5abebceb7ebcec840c15a7c4b2e35d4bbcc80c12c1ff6f717"
+  },
+  {
+    "arquivo": "shared-20261113/variedade-studio.js",
+    "bytes": 17551,
+    "sha256": "be9fc4cf3343f161a29a4d4721cc109f12ee8d66aec2f8ab47de901a5407275d"
+  },
+  {
     "arquivo": "shared-20261113/vendas-model.js",
     "bytes": 20488,
     "sha256": "04a75daea57ecd99baeb3c0d9d6a1bd4f044196d7eb82bca959a4682fff03083"
   },
   {
     "arquivo": "shared-20261113/vendas-studio.js",
-    "bytes": 17751,
-    "sha256": "a9a728da67613abf357c767ec92e762362814bf8ad7851206d0951388b1f9ada"
+    "bytes": 18176,
+    "sha256": "e4cf16a406e7b8b40eae5d400e92fb723990903745624ede68b25792b555aa1a"
   },
   {
     "arquivo": "shared-20261113/vendas.css",

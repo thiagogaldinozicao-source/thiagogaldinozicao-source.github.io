@@ -13,15 +13,16 @@ document.querySelector('.mast h1').textContent='Equipe Zicão, vamos por partes.
 document.querySelector('.mast .lead').textContent='Confira o próximo bloco, grave e marque depois de publicar. O roteiro completo continua logo abaixo.';
 function draw(){const d=BYDAY[selectedDate];if(!d)return;
 if(d.sunday||d.holiday){
- const t=allTasks(d).find(x=>x.kind==='story'&&!x.history);
+ const t=allTasks(d).find(x=>x.sabrinaOnly&&!x.history)||allTasks(d).find(x=>x.kind==='story'&&!x.history);
+ const sabrina=t?.sabrinaOnly;const plantao=d.sunday&&window.StudioVariety&&d.date>=window.StudioVariety.start&&d.date>=localToday();
  const owner=window.StudioCloud&&window.StudioCloud.role==='owner';
- const done=t&&!!state.done[t.id];
- guide.innerHTML='<div class="isis-topline"><span>DESCANSO DA EQUIPE</span><span>Sem blocos obrigatórios</span></div>'+
- '<h2 id="isis-task-title" tabindex="-1">'+(d.sunday?'Domingo — loja fechada':d.date==='2026-12-25'?'Natal — mensagem opcional':'Feriado — conteúdo opcional')+'</h2>'+
- '<p>Nenhum Story é obrigatório para Isis, Karina ou Thuane neste dia. Use somente conteúdo preparado antes, se quiser.</p>'+
- (t?'<p class="isis-owner">Conteúdo opcional: <b>'+safe(t.who)+'</b></p><p>'+safe(t.shot)+'</p><blockquote>'+safe(t.script)+'</blockquote><p class="isis-cta">'+safe(t.cta)+'</p>':'')+
- (owner&&t?'<div class="isis-actions"><button id="isis-copy" class="btn" type="button">Copiar fala</button><button id="isis-done" class="btn primary" type="button">'+(done?'Desfazer marcação':'Marquei que publiquei ✓')+'</button></div>':'')+
- '<p class="isis-check">A loja não deve ser anunciada como aberta. A publicação é opcional e não é uma tarefa da equipe.</p>';
+ const done=t&&!!state.done[t.id],canMark=t&&(!t.ownerOnly||owner)&&(!plantao||sabrina);
+ guide.innerHTML='<div class="isis-topline"><span>'+(plantao?'PLANTÃO ONLINE':'DESCANSO DA EQUIPE')+'</span><span>'+(plantao?'Publicação simples, sem gravação obrigatória':'Sem blocos obrigatórios')+'</span></div>'+
+ '<h2 id="isis-task-title" tabindex="-1">'+(plantao?'Domingo — plantão online com a Sabrina':d.sunday?'Domingo — loja fechada':d.date==='2026-12-25'?'Natal — mensagem opcional':'Feriado — conteúdo opcional')+'</h2>'+
+ (plantao?'<p>Plantão online com Sabrina das 12h às 19h, para dúvidas e orçamentos. Atendimento conforme disponibilidade. Isis, Karina e Thuane seguem de folga. Começar com foto ou arte simples e texto. Não precisa gravar, aparecer ou falar; evoluir só quando estiver confortável.</p>':'<p>Nenhum Story é obrigatório para Isis, Karina ou Thuane neste dia. Use somente conteúdo preparado antes, se quiser.</p>')+
+ (t&&(!plantao||sabrina)?'<p class="isis-owner">Conteúdo opcional: <b>'+safe(t.who)+'</b></p><p>'+safe(t.shot)+'</p><blockquote>'+safe(t.script)+'</blockquote><p class="isis-cta">'+safe(t.cta)+'</p>':'')+
+ (canMark?'<div class="isis-actions"><button id="isis-copy" class="btn" type="button">'+(sabrina?'Copiar texto para o Story':'Copiar fala')+'</button><button id="isis-done" class="btn primary" type="button">'+(done?'Desfazer marcação':'Marquei que publiquei ✓')+'</button></div>':'')+
+ (plantao?'<p class="isis-check">Plantão prioritariamente online, sem anunciar expediente normal ou convidar para visita. Participação da Sabrina opcional, sem cobrança; não acionar Isis ou Karina na folga.</p>':'<p class="isis-check">A loja não deve ser anunciada como aberta. A publicação é opcional e não é uma tarefa da equipe.</p>');
  const copyButton=document.getElementById('isis-copy');
  if(copyButton)copyButton.onclick=()=>copy(t.script+'\n\n'+t.cta);
  const doneButton=document.getElementById('isis-done');
