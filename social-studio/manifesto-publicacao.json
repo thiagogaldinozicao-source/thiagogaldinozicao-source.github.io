@@ -37,7 +37,7 @@
   {
     "arquivo": "index.html",
     "bytes": 161010,
-    "sha256": "f3e45e8d42a38242085f7ba2eedc7e727d23db2beec3771037357c214c5229d3"
+    "sha256": "3794c26af6e421b3b7f4bbab4527a8a119d3a9be1ec653b287d8e5c67dd2894b"
   },
   {
     "arquivo": "shared-20261113/analytics.css",
@@ -102,7 +102,7 @@
   {
     "arquivo": "shared-20261113/index.html",
     "bytes": 160466,
-    "sha256": "53400b275b558fffcff4f1ba4968b5918a8d571848a1970a0cd564631fc36055"
+    "sha256": "d29d4afb4939bdaa6175be22d207b2255e04e7ef6b14ab8363b81045ef8dfffa"
   },
   {
     "arquivo": "shared-20261113/instagram-insights.js",
@@ -186,8 +186,8 @@
   },
   {
     "arquivo": "shared-20261113/variedade-studio.js",
-    "bytes": 17551,
-    "sha256": "be9fc4cf3343f161a29a4d4721cc109f12ee8d66aec2f8ab47de901a5407275d"
+    "bytes": 18629,
+    "sha256": "7bcbc036b945f7ddedd020f43511208078f5f3144f87e33699a2a4c78cf042d4"
   },
   {
     "arquivo": "shared-20261113/vendas-model.js",
