@@ -36,8 +36,8 @@
   },
   {
     "arquivo": "index.html",
-    "bytes": 161010,
-    "sha256": "a5958b4c2d7e697d924a2c9918ecde56a12572074e7a09b0b20bd86b479b07bb"
+    "bytes": 161089,
+    "sha256": "59abad88cb5bf3228258561ee9bfdf85521f89527ff639c89dad6f53c1b5ad08"
   },
   {
     "arquivo": "shared-20261113/analytics.css",
@@ -101,8 +101,8 @@
   },
   {
     "arquivo": "shared-20261113/index.html",
-    "bytes": 160466,
-    "sha256": "898a6295db28403d6f37d601ab31d606972eb596522bc26ced3c73583cc2d57f"
+    "bytes": 160529,
+    "sha256": "37ce9bf767665e1420e2d6f68d18e1ce9fcaec211792c3e3fc7fee4f7d0a4370"
   },
   {
     "arquivo": "shared-20261113/instagram-insights.js",
@@ -116,8 +116,8 @@
   },
   {
     "arquivo": "shared-20261113/isis.js",
-    "bytes": 7449,
-    "sha256": "2b7b0a8fdfef0c352b480e53eaa7c426a521c5bc5e670aea3a92a3dc855e7b4f"
+    "bytes": 7459,
+    "sha256": "d0db528cf7606d111bae14abf3439df2737f30509a9864977a33e513c6e2950a"
   },
   {
     "arquivo": "shared-20261113/legacy.js",
@@ -160,6 +160,11 @@
     "sha256": "b38a0a384d51d67a8ebe8941f2f70036b80e9c333cb12d71367e2b1645eaf3a3"
   },
   {
+    "arquivo": "shared-20261113/roteiro-estavel.js",
+    "bytes": 1648,
+    "sha256": "ef6cca056a5a26180f2efcd52d44c37ac264c301c1c32922a6e8095ab1e9a5a0"
+  },
+  {
     "arquivo": "shared-20261113/roteiros-20261117.js",
     "bytes": 10159,
     "sha256": "ed6029162219827c8241927e16aad446b6b0d16866fac8403aa18aae8e4e2da6"
@@ -181,13 +186,13 @@
   },
   {
     "arquivo": "shared-20261113/variedade-model.js",
-    "bytes": 18169,
-    "sha256": "430193b9692b3124a9e19c7ca1145583e695cd7a832777240387adcc5922b1af"
+    "bytes": 21261,
+    "sha256": "73cf3cdd804d4040c76b7b8ec73848b68090c34fb042e603d000524de8c5ac88"
   },
   {
     "arquivo": "shared-20261113/variedade-studio.js",
-    "bytes": 16774,
-    "sha256": "65dbe58b090db88f4ecda6cc47c928996598081ad5bab35847617db96290b8bf"
+    "bytes": 17909,
+    "sha256": "1ecf6fd1585b531690e197a221e9a08d149560452db08b91c66e397eea8960d1"
   },
   {
     "arquivo": "shared-20261113/vendas-model.js",
