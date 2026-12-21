@@ -36,8 +36,8 @@
   },
   {
     "arquivo": "index.html",
-    "bytes": 162712,
-    "sha256": "d3a1dfcf8c09b4b4bd6165fb206b9eb694b591a91355c2930e36af1e539e1f3a"
+    "bytes": 163276,
+    "sha256": "d83c1236920fc65dfcfa7be18e025217394ac44b024506a84988a7c80aff5112"
   },
   {
     "arquivo": "shared-20261113/analytics.css",
@@ -61,8 +61,8 @@
   },
   {
     "arquivo": "shared-20261113/banco-celulares.js",
-    "bytes": 2869,
-    "sha256": "351be40fd51af2c3d70d9181da5ce3eb81ff709f7f76f3126ae58f93433e6e98"
+    "bytes": 4728,
+    "sha256": "d59c97df6229c32bcea9a27528d3cbdb469f623590c4ea5043f519a196079c5c"
   },
   {
     "arquivo": "shared-20261113/brand.css",
@@ -86,18 +86,18 @@
   },
   {
     "arquivo": "shared-20261113/comercial-model.js",
-    "bytes": 9098,
-    "sha256": "5c596a1e3ca5c7c61b7d8e63fefe2c20ad019cee9bf53214be42e790d8207f86"
+    "bytes": 11878,
+    "sha256": "c5431d8a6f4d2ea188de93768dfb9b515146481f13ef28786a9d0e450e6ca419"
   },
   {
     "arquivo": "shared-20261113/comercial-studio.js",
-    "bytes": 18773,
-    "sha256": "9b2ceeb4dd2cb64901584e6de35a905ae0dfc02379adfc49056519c564e92b52"
+    "bytes": 24478,
+    "sha256": "9af6d1714907d7824a4331a38a5b2c12322c96da52436473676be16904bc9c34"
   },
   {
     "arquivo": "shared-20261113/comercial.css",
-    "bytes": 1571,
-    "sha256": "e9c94ecb9eb31914ae993465fafcfd48a81f0c533d92e83efefe40dc5bb50f64"
+    "bytes": 2070,
+    "sha256": "fa5fce8c87395ed22731cf6388ca51a317c73271043182b4d6f712b7df259aee"
   },
   {
     "arquivo": "shared-20261113/core.js",
@@ -111,8 +111,8 @@
   },
   {
     "arquivo": "shared-20261113/equipe.js",
-    "bytes": 2328,
-    "sha256": "cc7852bcec3bed0d5dfb3af63baa0faab4c83e997a25e4a7be18c3537d59bd57"
+    "bytes": 2116,
+    "sha256": "59b34f686a2311d8bde5cec2724ba2990d2904c35e9328e06a83a427fca86495"
   },
   {
     "arquivo": "shared-20261113/firebase-config.js",

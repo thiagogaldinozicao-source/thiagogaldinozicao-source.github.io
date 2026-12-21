@@ -27,34 +27,54 @@ function pack(value,patch,legacy){const a=unpack(value,legacy);return legacy.joi
 function validModel(brand,model){const s=clean(model);return brands.includes(brand)&&!!s&&!blocked.test(s)&&!dirty.test(s)&&models[brand].test(s)}
 function noInternal(text){return !blocked.test(clean(text))&&!dirty.test(clean(text))}
 function code(label,date){return label+date.slice(-2)}
-function schedule(date,strong=true){const dow=new Date(date+'T12:00:00Z').getUTCDay(), f=fixed[date];
+const editorial={
+ '2026-12-22':{theme:'Carrossel premium: decidir pelo uso', prompts:['Enquete premium: câmera ou bateria no seu dia?','Compare a mesma tarefa em duas opções premium, sem prometer vantagem.','Responda quando faz sentido pagar a diferença.','Recapitule a comparação premium.']},
+ '2026-12-23':{prompts:['Enquete de presente: pra quem é o celular?','Mostre uma tarefa que a pessoa presenteada usa de verdade.','Responda se precisa comprar o mais caro para acertar.','Lembre a dica para escolher o presente.']},
+ '2026-12-24':{theme:'Bastidor de véspera com a equipe',human:true,prompts:['Bastidor da véspera: enquete com a equipe','Grave a equipe preparando a loja e agradecendo, sem mostrar clientes ou documentos.','Corte curto: um cuidado da equipe na hora de demonstrar um celular.','Feche a véspera com um agradecimento da equipe.']},
+ '2026-12-26':{theme:'Reel de giro: 3 aparelhos parados',count:3,prompts:['Enquete do giro: qual uso você quer comparar em 3 celulares?','Mostre três aparelhos distintos, com a mesma tarefa em cada um, só se os três foram conferidos.','Responda uma objeção sobre a escolha entre três celulares.','Recapitule a prova dos três usos, sem inventar disponibilidade.']},
+ '2026-12-28':{prompts:['Enquete da troca: o que faria você trocar seu celular?','Compare manter o celular atual com mudar de aparelho, sem prometer avaliação.','Responda o que pesa numa avaliação de troca.','Lembre os critérios antes de pedir uma avaliação.']}
+};
+const frameSets=[['1','enquete'],['2–3','demonstração e prova'],['4–5','objeção e CTA'],['6','lembrete do código']];
+function schedule(date,strong=true,slot){
+ const dow=new Date(date+'T12:00:00Z').getUTCDay(), f=fixed[date], e=editorial[date];
  const base=f||[dow===0?'Reel reaproveitado':dow===1||dow===4?'Carrossel':strong&&(dow===2||dow===6)?'Reel':'Stories','Escolha pelo uso',code('CELULAR',date),brands[(Number(date.slice(-2))-1)%5]];
- const [format,theme,key,brand]=base;
+ const [format,baseTheme,key,brand]=base, theme=e?.theme||baseTheme;
  const special=format==='Natal'||dow===0;
- const blocks=special?[{id:'principal',time:dow===0?'12:00':'11:00',title:theme,person:dow===0?'Sabrina · plantão online até 18h':'Publicação pré-programada · opcional',format}]:
- [{id:'enquete',time:'09:00',title:'Abrir com enquete de uso',person:'Isis',format:'Stories'},{id:'principal',time:'11:00',title:theme,person:'Isis (Karina se combinado)',format},{id:'prova',time:'14:00',title:'Prova visual e objeção',person:'Isis ou Karina',format:'Stories'},{id:'fecho',time:'16:00',title:'Lembrete com o código do dia',person:'Isis',format:'Stories'}];
- return {format,theme,key,brand,dow,special,blocks};
+ const prompts=e?.prompts||['Enquete: '+theme,campaigns[brand][1],'Responda uma objeção sobre '+theme.toLowerCase()+'.','Resuma '+theme.toLowerCase()+' e repita o código.'];
+ const story=(id,time,title,person,i)=>({id,time,title,person,format:'Stories',key,frame:frameSets[i],prompt:prompts[i]});
+ const blocks=special?[{id:'principal',time:dow===0?'12:00':'11:00',title:theme,person:dow===0?'Sabrina · plantão online até 18h':'Publicação pré-programada · opcional',format,key}]:[
+ story('enquete','09:00',prompts[0],'Isis',0),
+ {...story('principal',['10:00','11:00','18:00'].includes(slot)?slot:'11:00',theme,'Isis (Karina se combinado)',1),format,storyTime:'11:00'},
+ story('prova','14:00',date==='2026-12-24'?'Bastidor da equipe: cuidado na demonstração':theme+' · prova e objeção','Isis ou Karina',2),
+ story('fecho','16:00',date==='2026-12-24'?'Agradecimento da equipe':theme+' · lembrete','Isis',3)];
+ return {format,theme,key,brand,dow,special,blocks,noOffer:!!e?.human,unitCount:e?.count||1};
 }
-function physical(unit,date){return !!unit&&validModel(unit.brand,unit.model)&&unit.qty>0&&unit.checkedDate===date&&/^\d\d:\d\d$/.test(unit.checkedTime)&&unit.checkedTime<='08:45'}
+const checkStart='08:00',checkEnd='08:45';
+function inWindow(time){return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)&&time>=checkStart&&time<=checkEnd}
+function physical(unit,date){return !!unit&&validModel(unit.brand,unit.model)&&unit.qty>0&&unit.checkedDate===date&&inWindow(unit.checkedTime)}
 function publicPrice(unit,date){return physical(unit,date)&&Number.isFinite(unit.price)&&unit.price>0&&unit.valid>=date&&unit.priceChecked?unit.price:null}
 function inventory(data,date){const latest=new Map();for(const d of data)for(const x of d.stock||[])if(x.added<=date&&validModel(x.brand,x.model))latest.set(x.id,x);return [...latest.values()].filter(x=>x.qty>0).sort((a,b)=>Number(physical(b,date))-Number(physical(a,date))||b.priority-a.priority||a.since.localeCompare(b.since)||a.model.localeCompare(b.model))}
 function days(since,date){return Math.max(0,Math.floor((Date.parse(date)-Date.parse(since))/86400000))}
-function build(date,day,block,unit){
- const product=block.id==='principal'&&day.dow!==0&&day.format!=='Natal'&&physical(unit,date)?unit:null;
- const price=publicPrice(product,date), mode=product?'produto':'educativo', topic=block.title;
+function build(date,day,block,units){
+ const list=(Array.isArray(units)?units:[units]).filter(u=>physical(u,date));
+ const products=block.id==='principal'&&!day.special&&!day.noOffer&&list.length>=day.unitCount?list.slice(0,day.unitCount):[];
+ const one=products.length===1?products[0]:null, price=publicPrice(one,date), mode=products.length?'produto':'educativo', topic=block.title;
  const cta=day.key?'Mande '+day.key+' no WhatsApp da Zicão Store.':'Feliz Natal da equipe Zicão Store!';
- const campaign=campaigns[day.brand];
- const intro=day.format==='Natal'?'Obrigado por fazer parte do nosso ano.':block.id==='enquete'?'O que mais pesa na hora de escolher seu celular?':block.id==='fecho'?'O que você precisa que o próximo celular resolva?':day.dow===0?'Qual dúvida sobre celular você quer levar resolvida pro próximo ano?':block.id==='principal'?(campaign?.[0]||topic+'?'):topic+'?';
- const name=product?product.model:null;
- const caption=day.format==='Natal'?['Feliz Natal!','Obrigado por acompanhar a Zicão Store.','Que seja um dia especial do jeito de vocês.','Um carinho da nossa equipe, aqui de Itaú de Minas.','Boas festas!'].join('\n'):[intro,name?'Pra quem está avaliando se o '+name+' faz sentido na rotina.':'Pra quem quer escolher um celular sem adivinhar.',
- name?'Condição: '+product.condition+(product.warranty?' · garantia: '+product.warranty:'')+(price?' · '+price.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' até '+product.valid.split('-').reverse().join('/'):'')+'.':'Dica: '+(campaign?.[1]||'compare o que você realmente usa no dia a dia.')+'',
- product?.pickup?'Retirada confirmada em Itaú de Minas.':product?.trade?'Avaliação de troca confirmada na Zicão Store.':'Da Zicão Store, em Itaú de Minas.',
+ const campaign=campaigns[day.brand], name=products.map(u=>u.model).join(' / ');
+ const intro=day.format==='Natal'?'Obrigado por fazer parte do nosso ano.':day.noOffer?'Um pedacinho da nossa véspera na Zicão Store.':block.id==='fecho'?'O que ainda ficou de dúvida sobre '+day.theme.toLowerCase()+'?':block.id==='prova'?'Uma dúvida que vale responder antes de decidir.':block.id==='enquete'?topic:day.unitCount===3?'Três critérios pra escolher seu próximo celular.':day.dow===0?'Qual dúvida sobre celular você quer levar resolvida pro próximo ano?':(campaign?.[0]||topic+'?');
+ const caption=day.format==='Natal'?['Feliz Natal!','Obrigado por acompanhar a Zicão Store.','Que seja um dia especial do jeito de vocês.','Um carinho da nossa equipe, aqui de Itaú de Minas.','Boas festas!'].join('\n'):[intro,day.noOffer?'Pra quem acompanhou nossa rotina este ano.':name?'Pra quem está comparando: '+name+'.':'Pra quem quer escolher um celular sem adivinhar.',
+ day.noOffer?'Obrigada por cada conversa com a nossa equipe.':one?'Condição: '+one.condition+(one.warranty?' · garantia: '+one.warranty:'')+(price?' · '+price.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' até '+one.valid.split('-').reverse().join('/'):'')+'.':products.length?'Compare a mesma tarefa nos três celulares.':'Dica: '+(day.unitCount===3?'compare leitura, câmera e conforto de uso antes de decidir.':(campaign?.[1]||'compare o que você usa no dia a dia.')),
+ one?.pickup?'Retirada confirmada em Itaú de Minas.':one?.trade?'Avaliação de troca confirmada na Zicão Store.':'Da Zicão Store, em Itaú de Minas.',
  cta].join('\n');
- const speech=day.format==='Natal'?'Feliz Natal! Obrigada por acompanhar a Zicão Store. Que seja um dia especial, do jeito de vocês!':name?'Hoje eu trouxe o '+name+' pra mostrar uma coisa que importa no uso real. Olha esse detalhe e pensa se faz diferença na sua rotina. '+cta:day.format==='Vídeo'&&block.id==='principal'?'Passando pra desejar uma boa véspera. Obrigada por cada conversa com a equipe neste ano. '+cta:day.dow===0?'Qual dúvida mais pesa na hora de comprar celular? Vamos rever uma dica que ajudou muita gente a decidir. '+cta:'Antes de escolher um celular, me conta: o que mais pesa no seu uso? Olha esse critério e compara com o que você já usa. '+cta;
- const frames={enquete:'Frame 1: enquete de uso.',principal:'Frames 2 e 3: demonstração e prova visual.',prova:'Frames 4 e 5: objeção e CTA.',fecho:'Frame 6: lembrete com o mesmo código.'};
- return {mode,caption,speech,overlay:name||topic,code:day.key,guidance:day.special?(formats[block.format]||''):(frames[block.id]||'')+(block.id==='principal'&&block.format!=='Stories'?' Peça principal: '+formats[block.format]:'')};
+ const speech=day.format==='Natal'?'Feliz Natal! Obrigada por acompanhar a Zicão Store.':day.noOffer?'Hoje a equipe veio mostrar um pedaço da nossa véspera. Obrigada por fazer parte dela! '+cta:name?'Olha como a mesma tarefa fica '+(products.length===1?'nesse celular: ':'nessas opções: ')+name+'. '+cta:intro+' '+(day.unitCount===3?'Compara leitura, câmera e conforto de uso. ':'')+cta;
+ const how=day.special?(formats[block.format]||''):
+ 'Stories '+(block.storyTime?'às '+block.storyTime+' · ':'')+'frames '+block.frame[0]+': '+block.frame[1]+'. '+(block.prompt||'')+
+ (block.id==='principal'&&block.format!=='Stories'?' Peça principal: '+formats[block.format]:'')+
+ (day.unitCount===3&&block.id==='principal'&&!products.length?' Sem três celulares conferidos: faça o Reel educativo de três critérios, sem citar estoque ou preço.':'');
+ return {mode,caption,speech,overlay:name||topic,code:day.key,guidance:how,units:products};
 }
-function canRecord(p,flags){return !!p&&flags.clean&&flags.phones&&flags.noData&&flags.cta&&(p.mode!=='produto'||flags.checked)&&(!p.caption.includes('R$')||flags.price)&&p.caption.split('\n').length===5&&p.caption.split('\n').every(noInternal)&&(!p.code||p.caption.split(p.code).length===2)}
-const api={brands,local,validModel,noInternal,unpack,pack,schedule,physical,publicPrice,inventory,days,build,canRecord,formats,campaigns};
+function canRecord(p,flags){return !!p&&['checked','price','phones','noData','copyReady'].every(k=>flags[k]===true)&&p.caption.split('\n').length===5&&p.caption.split('\n').every(noInternal)&&(!p.code||p.caption.split(p.code).length===2)}
+function reportStatus(r){const keys=['respostas','whatsapp','orcamentos','vendas'];if(!r||!keys.every(k=>Number.isSafeInteger(r[k])&&r[k]>=0)||typeof r.loss!=='string'||!r.loss.trim())return 'pendente';return keys.every(k=>r[k]===0)?'zerado':'registrado'}
+const api={brands,local,validModel,noInternal,unpack,pack,schedule,physical,publicPrice,inventory,days,build,canRecord,reportStatus,inWindow,checkStart,checkEnd,formats,campaigns};
 root.StudioComercial=api;if(typeof module==='object')module.exports=api;
 })(globalThis);

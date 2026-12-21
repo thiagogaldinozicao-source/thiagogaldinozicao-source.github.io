@@ -7,3 +7,10 @@
 .so-bad{color:var(--red);border:1px solid currentColor;padding:9px;border-radius:8px}.so-good{color:var(--green)}.so-kicker{color:var(--gold);font-size:.8rem;letter-spacing:.08em;font-weight:700}
 .so-days{list-style:none;padding:0;margin:6px 0}.so-days li{padding:8px 0;border-bottom:1px solid var(--line)}
 #view-hoje.so-enabled > :not(#studio-operacao){display:none!important}
+
+#studio-operacao .so-catalog{padding:.6rem .8rem;margin:0 0 .8rem;border:1px solid #f36b6b;border-radius:10px}
+#studio-operacao .so-catalog p{margin:.2rem 0 .45rem}
+#studio-operacao .so-funnel dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:.5rem;margin:.5rem 0 0}
+#studio-operacao .so-funnel dt{font-size:.83rem}
+#studio-operacao .so-funnel dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+#studio-operacao button:disabled{opacity:.55;cursor:not-allowed}
