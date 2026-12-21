@@ -36,8 +36,8 @@
   },
   {
     "arquivo": "index.html",
-    "bytes": 161089,
-    "sha256": "0d6c8903c45e935876bca9a0890e761f124791700d5f87e212c1ef67e3956b4f"
+    "bytes": 162712,
+    "sha256": "d3a1dfcf8c09b4b4bd6165fb206b9eb694b591a91355c2930e36af1e539e1f3a"
   },
   {
     "arquivo": "shared-20261113/analytics.css",
@@ -60,6 +60,11 @@
     "sha256": "408e2b7ee4701a91cf1fcd150c2b61b20943f4dc487d923ff85ec5b2d1c21d77"
   },
   {
+    "arquivo": "shared-20261113/banco-celulares.js",
+    "bytes": 2869,
+    "sha256": "351be40fd51af2c3d70d9181da5ce3eb81ff709f7f76f3126ae58f93433e6e98"
+  },
+  {
     "arquivo": "shared-20261113/brand.css",
     "bytes": 2838,
     "sha256": "6fe79dea42f89e06d034c7c64a652f0d6dda4e8cfc20e0570558ab82ae9d02da"
@@ -78,6 +83,21 @@
     "arquivo": "shared-20261113/cloud.css",
     "bytes": 1974,
     "sha256": "b5c81dc0aff8b3ab7b25ebfe3f277ff5ceff0157339159ab37c3f9c79c508956"
+  },
+  {
+    "arquivo": "shared-20261113/comercial-model.js",
+    "bytes": 9098,
+    "sha256": "5c596a1e3ca5c7c61b7d8e63fefe2c20ad019cee9bf53214be42e790d8207f86"
+  },
+  {
+    "arquivo": "shared-20261113/comercial-studio.js",
+    "bytes": 18773,
+    "sha256": "9b2ceeb4dd2cb64901584e6de35a905ae0dfc02379adfc49056519c564e92b52"
+  },
+  {
+    "arquivo": "shared-20261113/comercial.css",
+    "bytes": 1571,
+    "sha256": "e9c94ecb9eb31914ae993465fafcfd48a81f0c533d92e83efefe40dc5bb50f64"
   },
   {
     "arquivo": "shared-20261113/core.js",
@@ -116,8 +136,8 @@
   },
   {
     "arquivo": "shared-20261113/isis.js",
-    "bytes": 7459,
-    "sha256": "d0db528cf7606d111bae14abf3439df2737f30509a9864977a33e513c6e2950a"
+    "bytes": 7603,
+    "sha256": "8adccddb10a2d98ce92153edc75d28f3f2d788325184322a3445fccad10dbe3a"
   },
   {
     "arquivo": "shared-20261113/legacy.js",
@@ -191,8 +211,8 @@
   },
   {
     "arquivo": "shared-20261113/variedade-studio.js",
-    "bytes": 18794,
-    "sha256": "a74e1fff8ae6dd6452864632d25147d71620696b2c6e19341677ea61fa46fd6c"
+    "bytes": 18884,
+    "sha256": "aea5902e9f58618f8382163eb58ff84c43bc9bffb3d093d00017d088634e0390"
   },
   {
     "arquivo": "shared-20261113/vendas-model.js",

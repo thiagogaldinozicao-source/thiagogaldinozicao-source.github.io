@@ -1,0 +1,9 @@
+#studio-operacao{min-width:0;overflow-wrap:anywhere} #studio-operacao [hidden],.studio-operacao-oculto{display:none!important}
+.so-layout{display:grid;gap:14px;margin-top:12px}.so-box{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:clamp(12px,3vw,24px);min-width:0}
+.so-box h2,.so-box h3{margin:.15em 0 .45em}.so-box p{margin:.45em 0}.so-box small{color:var(--muted)}.so-box summary{cursor:pointer;font-weight:700;padding:5px 0}
+.so-tabs,.so-actions,.so-tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.so-tabs .btn,.so-actions .btn{min-height:44px;white-space:normal}.so-tabs .on{border-color:var(--gold);color:var(--gold)}
+.so-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px;margin:12px 0}.so-field{display:grid;gap:4px;min-width:0}.so-field input,.so-field select{width:100%;min-height:42px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg2);color:var(--txt)}.so-check{display:flex;gap:8px;align-items:start;padding:5px 0}
+.so-caption{padding:12px;margin:10px 0;white-space:pre-wrap;border:1px solid var(--line);background:var(--bg2);border-radius:9px;font:inherit}
+.so-bad{color:var(--red);border:1px solid currentColor;padding:9px;border-radius:8px}.so-good{color:var(--green)}.so-kicker{color:var(--gold);font-size:.8rem;letter-spacing:.08em;font-weight:700}
+.so-days{list-style:none;padding:0;margin:6px 0}.so-days li{padding:8px 0;border-bottom:1px solid var(--line)}
+#view-hoje.so-enabled > :not(#studio-operacao){display:none!important}
