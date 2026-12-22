@@ -20,15 +20,18 @@ const liveDates=[...KEYS,...M.daysISO('2027-01-01','2027-02-28')];let activeDate
 const inv=(date)=>M.inventory(liveDates.map(entry),date);
 const status=()=>{const c=window.StudioSalesCatalog?.get();return !c?.source||!!c.error||!window.StudioVendas?.fresh(c.source.atualizado,Date.now())};
 const catalogRows=()=>status()?[]:M.catalogCandidates(window.StudioSalesCatalog?.get()?.source?.itens);
+const ideaCatalog=()=>window.StudioSalesCatalog?.get()?.source?.itens||[];
+const ideaStamp=()=>String(window.StudioSalesCatalog?.get()?.source?.atualizado||'').slice(0,10);
+const latestInsights=date=>{for(const dt of liveDates.filter(x=>x<=date).reverse()){const v=entry(dt).gestaoInsights;if(v?.asof<=date&&Array.isArray(v.rows))return v}return null};
 const catalogKey=r=>M.signature({caption:JSON.stringify(r)},{id:'catalogo'});
 let section='agora', brand='',tag='',kind='',editId='',drawnDate='',catalogPrefill=null,catalogQuery='';
 const extensions=window.StudioNovidades;
 const person=()=>window.StudioCloud?.person||(window.StudioCloud?.role==='owner'?'Gestão':'Equipe');
 const manager=()=>window.StudioCloud?.role==='owner'&&['Thiago','Karen','Gestão'].includes(person());
 const stockAccess=()=>manager()||person()==='Karina';
-const managers=['radar','oferta','descoberta','concorrentes','criativos','ideias','relatorio','melhorias'];
+const managers=['gestao-dados','radar','oferta','descoberta','concorrentes','criativos','ideias','relatorio','melhorias'];
 function visibleTabs(){return [['agora','Agora'],['lote','Lote 3 vídeos'],['semana','Semana'],['fechar','Fechar dia'],...(stockAccess()?[['estoque','Estoque']]:[]),...(manager()?[['gestao','Gestão']]:[])]}
-const moduleLabels={radar:'Radar de referências',oferta:'Ofertas e brindes',descoberta:'Descoberta · 30 posts',concorrentes:'Concorrentes',criativos:'Criativos e aprovação',ideias:'Banco de ideias',relatorio:'Relatórios',melhorias:'🤖 Avaliação e melhorias IA'};
+const moduleLabels={'gestao-dados':'Inteligência do Gestão',radar:'Radar de referências',oferta:'Ofertas e brindes',descoberta:'Descoberta · 30 posts',concorrentes:'Concorrentes',criativos:'Criativos e aprovação',ideias:'Banco de ideias',relatorio:'Relatórios',melhorias:'🤖 Avaliação e melhorias IA'};
 const expanded=new Set();
 const api={entry,update,person,redraw:()=>draw(),toast,copy,esc:E,ready:()=>readyDate(activeDate),role:()=>window.StudioCloud?.role||null,local:M.local,dates:()=>liveDates.slice(),publications:()=>window.StudioCloud?.ready?(extensions?.publications()||[]):[],publicationSource:()=>window.StudioCloud?.ready?extensions?.publicationSource():null,openResults:()=>view('resultados'),openReview:date=>{if(!manager())return;setDate(date);section='melhorias';draw()}};
 function moduleHtml(id,c,collapsible=false){
@@ -64,16 +67,34 @@ function context(){
  const ranked=M.editorialRank(M.rank(stock,date,M.local().date)), pinned=!!d.campaign;
  // Preserva pauta, horário e código. A marca escolhida vale após as prioridades editoriais mais recentes.
  const pool=pinned&&day.unitCount!==3?ranked.filter(x=>M.tier(x.unit)<3||x.unit.brand===day.brand):ranked;
- const units=pool.slice(0,day.unitCount).map(x=>x.unit),unit=units[0];
+ const suggestions=M.ideasFor({date,stock,catalog:ideaCatalog(),catalogDate:ideaStamp(),confirmed:ranked,insights:latestInsights(date)});
+ const named=date>='2026-12-22'&&!day.special&&!day.noOffer;
+ const idea=named?M.ideaFor(block,suggestions.top,d.deviceIdea?.[block?.id]):null;
+ const pick=(b)=>M.ideaFor(b,suggestions.top,d.deviceIdea?.[b?.id]);
+ const principal=day.blocks.find(b=>b.id==='principal');
+ const principalIdea=named?pick(principal):null;
+ const selectUnits=i=>i?ranked.filter(x=>x.key===i.model.toLowerCase().replace(/\s+/g,' ').replace(/^xiaomi (redmi|poco) /,'$1 ')).slice(0,1).map(x=>x.unit):[];
+ const units=named?(day.unitCount===3&&!d.deviceIdea?.[block?.id]?pool.slice(0,3).map(x=>x.unit):selectUnits(idea)):pool.slice(0,day.unitCount).map(x=>x.unit),unit=units[0];
  if(day.unitCount===1&&!day.noOffer&&!day.special&&(!pinned||unit&&M.tier(unit)<3))day.brand=unit?.brand||'iPhone';
- const c={date,d,day,done,block,unit,units,ranked,p:block?M.build(date,day,block,units):null};
+ const c={date,d,day,done,block,unit,units,ranked,idea,suggestions,principalUnits:named&&day.unitCount===1?selectUnits(principalIdea):units,insights:latestInsights(date),p:block?M.build(date,day,block,units):null};
+ if(c.p&&idea)c.p=M.namedEducation(c.p,idea,day,block);
  if(c.p&&window.StudioNovidadesOffer)c.p=window.StudioNovidadesOffer.decorate(c,c.p,M);
- if(c.p&&window.StudioNovidadesCreative)c.p=window.StudioNovidadesCreative.content(c)||c.p;
+ if(c.p&&window.StudioNovidadesCreative){const creative=window.StudioNovidadesCreative.content(c);if(creative){c.p=creative;c.idea=null;}}
  c.choices=c.block?M.interactionChoices(date,day,c.block):[];
+ if(c.idea)c.choices=M.namedInteractions(c.choices,c.idea,c.block,date);
  c.interaction=c.choices.find(x=>x.id===c.d.interact?.[c.block?.id])||null;
+ if(c.idea&&c.interaction&&c.p?.mode==='educativo'){
+  const prompt=(c.interaction.prompt.toLowerCase().includes(c.idea.model.toLowerCase())?'':'Sobre o '+c.idea.model+': ')+c.interaction.prompt;
+  const lines=c.p.caption.split('\n');if(lines.length===5){lines[0]=prompt;c.p={...c.p,caption:lines.join('\n'),speech:prompt+' Me chama no WhatsApp.'}}
+ }
  c.signature=c.p?M.signature({...c.p,speech:c.p.speech+'|'+(c.interaction?.id||'')},c.block):'';
  c.recorded=!!c.block&&c.d.rec?.[c.block.id]===c.signature;
- c.batch=M.batchPlan(date,day,ranked);
+ c.batch=M.batchPlan(date,day,named?ranked.filter(x=>selectUnits(principalIdea).some(u=>u.id===x.unit.id)):ranked);
+ if(c.batch&&named){
+  c.batch.idea=principalIdea?.model||'iPhone 18 Pro Max';
+  c.batch.key=M.signature({mode:c.batch.unit?'produto':'educativo',caption:c.batch.code,speech:c.batch.idea,units:c.batch.unit?[c.batch.unit]:[]},{id:'lote'});
+  for(const clip of c.batch.clips){clip.speech=clip.speech.replace(/18 Pro Max/g,c.batch.idea);if(!clip.speech.includes(c.batch.idea))clip.speech=c.batch.idea+': '+clip.speech;clip.scene+=' Tema: '+c.batch.idea+(c.batch.unit?'.':'; se não tiver unidade, grave o rosto.')}
+ }
  c.weekBatches=M.weekDates(date).filter(x=>x<=date&&entry(x).batch?.mask===7).length;
  const past=M.batchDays(date).filter(x=>x<date).reverse();
  if(c.batch&&date===M.local().date)for(const prev of past){
@@ -96,8 +117,11 @@ function refreshPublish(form){
 }
 function top3(c){
  if(c.day.special||c.day.noOffer)return '';
- return '<details class="so-sub"><summary>Top 3 para girar estoque <span>'+c.ranked.slice(0,3).length+' confirmados</span></summary>'+
- (c.ranked.length?'<ol class="so-rank">'+c.ranked.slice(0,3).map(x=>'<li><b>'+E(x.unit.model)+'</b><span>'+E(x.reason)+'</span><small>Unidade sugerida: '+E(x.unit.memory)+' · '+E(x.unit.color)+'</small></li>').join('')+'</ol>':'<p>Sem aparelhos com estoque físico e preço válidos hoje. Grave conteúdo educativo, sem oferta.</p>')+'<p class="so-hint">Quantidade: variantes confirmadas do modelo. Dias e condição: unidade sugerida.</p></details>';
+ const canPick=!!c.idea&&!!c.block&&!c.recorded&&c.date===M.local().date&&readyDate(c.date);
+ const rows=c.suggestions.top.map(x=>'<li><b>'+E(x.model)+'</b><span>'+E(x.reason)+'</span>'+ (canPick?'<button class="btn" type="button" data-device="'+E(x.model)+'">Escolher '+E(x.model)+'</button>':'')+'</li>').join('');
+ return '<details class="so-sub" id="so-device-pick"><summary>Top 3 · escolha seu celular</summary><ol class="so-rank">'+rows+'</ol>'+
+ (canPick?'<form data-form="device-idea"><label class="so-field">Quer postar outro? Escolha ou digite o modelo<input list="so-idea-models" name="model" required maxlength="50" value="'+E(c.idea?.model||'')+'"></label><datalist id="so-idea-models">'+c.suggestions.all.map(r=>'<option value="'+E(r.model)+'"></option>').join('')+'</datalist><button class="btn primary" type="submit">Usar minha sugestão</button></form>':'')+
+ '<p class="so-hint">Sugestões para gravar, não promessa de estoque. Quantidade e dias são históricos. Catálogo: '+E(ideaStamp()||'sem data')+'. Thiago confirma antes de oferta. Você pode gravar só falando do modelo.</p></details>';
 }
 function reference(c){
  if(c.day.special)return '';
@@ -107,24 +131,26 @@ function reference(c){
 }
 function quickScene(c){
  const {day,block,p}=c;
- if(day.quick)return 'Use uma foto ou trecho de vídeo já gravado. Use um sticker de interação; sem oferta, preço antigo nem código na tela.';
+ if(day.quick)return 'Reaproveite uma foto ou vídeo sobre '+(c.idea?.model||'o celular escolhido')+'. Use sticker sem preço antigo ou código na tela.';
  if(day.format==='Natal')return 'Grave a equipe agradecendo, sem oferta.';
  if(day.noOffer)return 'Bastidor da equipe com Thiago se combinado. Agradeça sem anunciar estoque ou preço.';
  if(['principal','reel'].includes(block.id)&&p.units.length===3)return 'Mostre os três modelos na mesma bancada, com a mesma tarefa.';
- if(block.id==='principal'&&block.format==='Carrossel')return 'Separe uma foto da comparação e peça revisão de Thiago ou Karen na arte.';
+ if(block.id==='principal'&&block.format==='Carrossel')return 'Separe uma foto da comparação sobre '+(c.idea?.model||'o celular escolhido')+' e peça revisão de Thiago ou Karen na arte.';
  if(p.units.length)return 'Vertical. Mostre a unidade '+p.units[0].model+' e uma tarefa real, sem dados pessoais.';
+ if(c.idea)return 'Grave sobre '+c.idea.model+'. Se estiver com o aparelho, mostre uma tarefa real sem dados pessoais; se não, fale para a câmera e use a interação.';
  return block.id==='enquete'?'Fala curta de frente para a câmera + enquete.':block.id==='fecho'?'Reaproveite um trecho do Reel e convide para conversar.':'Bastidor de 7 segundos ou votação com trecho do Reel, sem precisar falar.';
 }
 function shortSpeech(c){
  const {day,block,p}=c;
  if(c.d.creative?.active&&block.id==='principal')return p.speech;
  if(day.special)return p.speech;
- if(day.quick)return c.interaction?.prompt||'Quer ajuda para escolher seu próximo celular?';
+ if(day.quick)return c.interaction?.prompt||(c.idea?'Quer conversar sobre o '+c.idea.model+'?':'Quer ajuda para escolher seu próximo celular?');
  const end=' Me chama no WhatsApp.';
- if(c.interaction)return c.interaction.prompt+(day.noOffer?'':end);
+ if(c.interaction)return (c.idea&&!c.interaction.prompt.toLowerCase().includes(c.idea.model.toLowerCase())?'Sobre o '+c.idea.model+': ':'')+c.interaction.prompt+(day.noOffer?'':end);
  if(day.noOffer)return p.speech;
  if(p.units.length===1)return 'Olha esse '+p.units[0].model+'. Quer saber se combina com seu uso?'+end;
  if(p.units.length===3)return 'Três celulares, uma tarefa: compare comigo o que faz sentido pra você.'+end;
+ if(c.idea)return p.speech;
  if(block.id==='enquete'){const q={'2026-12-22':'Quanto vale seu usado no 18 Pro Max?','2026-12-23':'Pra quem é o celular que você quer presentear?','2026-12-26':'Qual tarefa você quer comparar em três celulares?','2026-12-28':'O que faria você trocar seu celular hoje?'};return (q[c.date]||'Quer descobrir quanto falta para trocar pelo 18 Pro Max?')+end;}
  if(block.id==='prova')return 'Antes de escolher, teste o que você usa todo dia. Quer ajuda?'+end;
  if(block.id==='fecho')return 'Ficou com dúvida sobre seu próximo celular? A gente ajuda.'+end;
@@ -140,9 +166,9 @@ function agora(c){
  if(!block)return h+'<h2>Você concluiu o roteiro!</h2><p>Agora registre as conversas do dia. Sem cobrança por extras.</p>'+button('fechar','Fechar o dia','primary')+(!day.special&&!day.quick&&!d.bonus&&date===M.local().date?button('bonus','Se tiver tempo · mais 2 Stories','ghost'):'')+'</div>'+repeatSuggestion(c);
  const current=date===M.local().date,ready=readyDate(date);
  const photo=M.catalogPhoto(p.units[0]||c.unit,catalogRows());
- const product=p.units.length?p.units.map(u=>u.model).join(' · '):(!day.special&&!day.noOffer&&day.unitCount===1&&c.unit?c.unit.model+' · foco do dia (sem oferta neste bloco)':'Conteúdo educativo, sem oferta');
+ const product=p.units.length?p.units.map(u=>u.model).join(' · '):c.idea?c.idea.model+' · ideia para gravar':(!day.special&&!day.noOffer&&day.unitCount===1&&c.unit?c.unit.model+' · foco do dia (sem oferta neste bloco)':'Conteúdo educativo, sem oferta');
  const title=c.recorded?'Publicar agora':day.quick||block.id==='fecho'||block.id==='bonus'?'Reaproveitar agora':block.format==='Carrossel'?'Preparar agora':'Gravar agora';
- h+='<div class="so-focus-meta">'+E(block.time)+' · '+E(block.person)+' · '+E(block.format==='Stories'&&block.storyCount?block.storyCount+(block.storyCount===1?' Story':' Stories'):block.format+(block.storyCount?' + '+block.storyCount+' Stories':''))+'</div><h2 class="so-action-title" tabindex="-1">'+title+'</h2>'+(block.id==='principal'||day.noOffer||day.special?'<h3>'+E(block.title)+'</h3>':'')+'<div class="so-device">'+(photo&&!day.special&&!day.noOffer?'<img class="so-device-photo" alt="Foto publicada no catálogo" src="'+E(photo)+'" loading="lazy" referrerpolicy="no-referrer">':'')+'<strong>'+E(product)+'</strong><span>'+E(day.key?'Controle interno: '+day.key:'Sem código comercial')+'</span><a class="so-photo-link" href="https://thiagogaldinozicao-source.github.io/catalogo/" target="_blank" rel="noopener noreferrer">Ver fotos no catálogo ↗</a>'+(day.special||day.noOffer?'':'<button type="button" class="so-top-link" data-so="show-top3">Ver Top 3 confirmados</button>')+'</div>';
+ h+='<div class="so-focus-meta">'+E(block.time)+' · '+E(block.person)+' · '+E(block.format==='Stories'&&block.storyCount?block.storyCount+(block.storyCount===1?' Story':' Stories'):block.format+(block.storyCount?' + '+block.storyCount+' Stories':''))+'</div><h2 class="so-action-title" tabindex="-1">'+title+'</h2>'+(block.id==='principal'||day.noOffer||day.special?'<h3>'+E(block.title)+'</h3>':'')+'<div class="so-device">'+(photo&&!day.special&&!day.noOffer?'<img class="so-device-photo" alt="Foto publicada no catálogo" src="'+E(photo)+'" loading="lazy" referrerpolicy="no-referrer">':'')+'<strong>'+E(product)+'</strong><span>'+E(day.key?'Controle interno: '+day.key:'Sem código comercial')+'</span><a class="so-photo-link" href="https://thiagogaldinozicao-source.github.io/catalogo/" target="_blank" rel="noopener noreferrer">Ver fotos no catálogo ↗</a>'+(day.special||day.noOffer||!c.idea?'':'<button type="button" class="so-top-link" data-so="show-top3">Trocar celular · Top 3</button>')+'</div>';
  if(!current)h+='<p class="mini">Prévia de outra data. Marcação desativada.</p>';
  if(day.special)h+='<p class="mini">Opcional; sem venda forçada nem cobrança à equipe.</p>';
  if(!day.special&&!day.quick&&current&&!c.recorded)h+='<button class="so-quick-link" type="button" data-so="quick-mode">Hoje estou sem tempo · 3 Stories</button>';
@@ -161,7 +187,7 @@ function agora(c){
  }else{
   h+='<p class="so-good">Material pronto · confira antes de marcar publicado.</p><pre class="so-caption" aria-label="Legenda pronta">'+E(p.caption)+'</pre><div class="so-actions">'+(creativeOk(c)?button('copy','Copiar legenda'):'<button type="button" class="btn" disabled>Copiar após aprovação</button>')+'</div>'+
  '<form data-form="publish"><h3>5 conferências rápidas</h3>'+
- check('checked',p.mode==='produto'?'Conferi fisicamente os aparelhos mostrados.':'Sem anúncio de aparelho não conferido.')+
+ check('checked',p.mode==='produto'?'Thiago confirmou a oferta e os aparelhos mostrados.':'Sem promessa de estoque ou condição não confirmada.')+
  check('price',p.caption.includes('R$')?'Preço e validade conferidos.':'Sem preço não conferido.')+
  check('phones',day.format==='Natal'?'Natal sem oferta.':'Só celulares, sem TV, tablet ou acessório como oferta.')+
  check('noData','Sem IMEI, serial, documentos ou dados pessoais.')+
@@ -174,7 +200,7 @@ function agora(c){
  h+='</div>'+top3(c)+reference(c);
  return h;
 }
-function replyText(c){return c.day.key?'Oi! Que bom que você chamou. Me conta qual aparelho você usa hoje. Se quiser, fazemos uma avaliação para você entender quanto falta para trocar pelo 18 Pro Max.':''}
+function replyText(c){return c.day.key?'Oi! Que bom que você chamou. Me conta qual aparelho você usa hoje. Se quiser, conversamos sobre o '+(c.idea?.model||'iPhone 18 Pro Max')+' e avaliamos sua troca.':''}
 function repeatSuggestion(c){
  const since=new Date(Date.parse(c.date+'T12:00:00Z')-7*86400000).toISOString().slice(0,10);if(since<'2026-12-22')return '<p class="so-hint">Primeira análise depois de 7 dias de execução. Registre conversas reais até lá.</p>';
  const rows=liveDates.filter(x=>x<c.date&&x>=since).map(date=>{const v=entry(date);return {date,report:v.report,format:v.done?.reel?.format||v.done?.principal?.format,code:M.schedule(date).key}});
@@ -187,7 +213,7 @@ function batch(c){
  if(c.reuseEducation||c.weekBatches>=2&&!c.d.batch?.mask)return '<div class="so-box"><h2>Reaproveite, sem novo lote</h2><p>Use só um trecho educativo neutro dos vídeos prontos. Se a condição do aparelho não foi confirmada hoje, não anuncie unidade nem preço. Não precisa gravar um terceiro lote.</p>'+button('agora','Ir para o Agora','primary')+'</div>';
  if(c.day.quick)return '<div class="so-box"><h2>Modo rápido</h2><p>Hoje não precisa gravar outro lote. Use fotos e vídeos já prontos que não anunciem preço antigo.</p>'+button('agora','Voltar ao Agora','primary')+'</div>';
  const mask=c.d.batch?.key===b.key?Number(c.d.batch.mask)||0:0, i=b.clips.findIndex((_,j)=>!(mask&(1<<j))),ready=c.date===M.local().date&&readyDate(c.date);
- let h='<div class="so-box so-focus"><div class="so-kicker">LOTE · '+b.clips.filter((_,j)=>mask&(1<<j)).length+'/3</div><h2>3 vídeos em 20 minutos</h2><p>Dois lotes por semana · 5 Reels e um reserva.</p><p>'+E(b.base)+'</p><div class="so-device"><strong>'+E(b.unit?.model||'Dicas educativas')+'</strong><span>'+E(b.code)+'</span></div>';
+ let h='<div class="so-box so-focus"><div class="so-kicker">LOTE · '+b.clips.filter((_,j)=>mask&(1<<j)).length+'/3</div><h2>3 vídeos em 20 minutos</h2><p>Dois lotes por semana · 5 Reels e um reserva.</p><p>'+E(b.base)+'</p><div class="so-device"><strong>'+E(b.unit?.model||b.idea||'Dicas educativas')+'</strong><span>'+E(b.code)+'</span></div>';
  if(i<0)return h+'<h3>Os três vídeos estão gravados!</h3><p>Use os clipes nos blocos do Agora; nenhum foi marcado publicado automaticamente.</p>'+button('agora','Voltar ao Agora','primary')+button('batch-reset','Recomeçar lote','ghost')+'</div>';
  const clip=b.clips[i];return h+'<div class="so-focus-meta">Vídeo '+(i+1)+' de 3 · 7–15 segundos · '+[5,7,8][i]+' min de preparo</div><h3>'+E(clip.title)+'</h3><div class="so-script"><span>FALA</span><blockquote>'+E(clip.speech)+'</blockquote><span>CENA</span><p>'+E(clip.scene)+'</p><p>Story interativo: '+E(clip.interaction)+'. Código '+E(b.code)+' só no Studio; não coloque na tela nem na legenda.</p></div><button class="btn primary so-main-action" data-so="batch-done" type="button" '+(!ready?'disabled':'')+'>Feito · próximo vídeo</button><p class="so-hint">Grave vertical, use a mesma luz e cenário. Sem publicação automática.</p></div>';
 }
@@ -195,6 +221,15 @@ function quickClose(c){
  if(!c.day.key)return '<div class="so-box"><h2>Dia especial</h2><p>Sem fechamento comercial obrigatório hoje. Aproveite o descanso.</p>'+button('agora','Voltar ao Agora')+'</div>';
  const total=c.day.blocks.length, pub=c.day.blocks.filter(x=>c.done[x.id]).length, rec=c.day.blocks.filter(x=>c.done[x.id]||c.d.rec?.[x.id]).length,stories=c.day.blocks.filter(x=>c.done[x.id]).reduce((n,b)=>n+(c.done[b.id]?.storyCount??b.storyCount??0),0);
  return '<div class="so-box so-focus"><h2>Fechar em 30 segundos</h2><div class="so-device"><strong>'+rec+'/'+total+' materiais prontos · '+pub+'/'+total+' blocos publicados · '+stories+' Stories</strong><span>'+E(c.day.key||'Sem código')+'</span></div><form data-form="quickclose">'+field('whatsapp','Quantas conversas reais esta interação gerou hoje?','number',c.d.report?.whatsapp,'required min="0" max="99999" inputmode="numeric"')+'<button class="btn primary so-main-action" '+(c.date!==M.local().date||!horizonWritable(c.date)?'disabled':'')+'>Salvar fechamento</button></form><p class="so-hint">Não invente números. Zero é válido; vazio fica pendente. Gestão completa orçamentos e vendas.</p>'+ (c.d.quick?'<p class="so-good">Fechamento rápido registrado.</p>':'')+button('agora','Voltar ao Agora','ghost')+'</div>'+repeatSuggestion(c);
+}
+function gestaoData(c){
+ if(!manager())return '';
+ const x=c.insights, row=(r)=>'<li><b>'+E(r[0])+'</b><span>'+E(r[1])+' un. no retrato'+(r[2]===null?'':' · até '+E(r[2])+' dias de entrada')+' · '+E(r[4])+' vendidos</span></li>';
+ const sales=x?.rows?.slice().sort((a,b)=>b[4]-a[4]).filter(r=>r[4]>0).slice(0,5)||[];
+ const giro=x?.rows?.slice().filter(r=>r[1]>0).sort((a,b)=>(b[1]*5+(b[2]??0)*2+b[3]*3)-(a[1]*5+(a[2]??0)*2+a[3]*3)).slice(0,5)||[];
+ return '<div class="so-box"><h2>Inteligência do Gestão</h2><p>Importe o backup do Gestão para cruzar estoque repetido, tempo de entrada e vendas dos últimos 90 dias. O arquivo é processado no navegador; só estatísticas por modelo são salvas. Não confirma oferta.</p>'+
+ (x?'<p><b>Retrato de '+E(x.asof)+'</b> · '+E(x.total)+' celulares vendidos no período registrado'+(x.from?' desde '+E(x.from):'')+'. '+E(x.unmatched)+' item(ns) sem modelo reconhecido; '+E(x.omitted)+' modelo(s) fora do resumo compacto.</p><h3>O que vendeu bem · modelos no resumo</h3><ol class="so-rank">'+sales.map(row).join('')+'</ol><h3>Giro · estoque acumulado</h3><ol class="so-rank">'+giro.map(row).join('')+'</ol><p class="so-hint">No Agora, o 18 Pro Max continua protagonista; depois a alternativa premium seminova e uma opção de entrada. Use perguntas de troca, demonstração e objeções. Os volumes não provam a causa da venda.</p>':'<p>Sem resumo importado. Os nomes do catálogo continuam disponíveis para a Isis.</p>')+
+ '<form data-form="gestao-import"><label class="so-field">Backup JSON do Gestão<input type="file" name="backup" accept=".json,application/json" required></label><button class="btn primary" type="submit">Analisar e salvar resumo</button></form><small>Somente gestores. Não é sincronização automática nem acesso a dados de clientes.</small></div>';
 }
 function management(c){
  if(!manager())return agora(c);
@@ -210,12 +245,12 @@ function catalogList(query){
 function catalogPicker(){
  return '<details class="so-sub" '+(catalogPrefill?'open':'')+'><summary>Escolher pelo catálogo e pelas fotos</summary><p>Somente pré-preenchimento. Não confirma estoque, quantidade, dia de entrada, condição, preço ou garantia.</p><label class="so-field">Buscar celular<input name="catalogQuery" type="search" value="'+E(catalogQuery)+'" placeholder="18 Pro Max, Redmi…"></label><div data-catalog-results>'+catalogList(catalogQuery)+'</div><a class="btn" href="https://thiagogaldinozicao-source.github.io/catalogo/" target="_blank" rel="noopener noreferrer">Abrir catálogo completo</a></details>';
 }
-function stock(c){const {date,unit,day}=c;const items=inv(date),editing=items.find(x=>x.id===editId)||catalogPrefill||{};const confirmable=date===M.local().date&&M.inWindow(M.local().time);let h='<div class="so-box"><h2>Estoque parado</h2><p>Cadastre só celulares. Primeiro 18 Pro Max e seminovos prioritários; depois quantidade repetida, lacrado e dias em estoque. Confira fisicamente antes de publicar.</p>';
+function stock(c){const {date,unit,day}=c;const items=inv(date),editing=items.find(x=>x.id===editId)||catalogPrefill||{};const confirmable=manager()&&date===M.local().date&&M.inWindow(M.local().time);let h='<div class="so-box"><h2>Estoque parado</h2><p>Cadastre só celulares. Primeiro 18 Pro Max e seminovos prioritários; depois quantidade repetida, lacrado e dias em estoque. Confira fisicamente antes de publicar.</p>';
  h+=catalogNotice()+catalogPicker();
  if(unit&&!day.special)h+='<p><b>Giro sugerido:</b> '+E(unit.model)+' · '+M.days(unit.since,date)+' dias</p>';
  h+='<form data-form="stock"><div class="so-grid">'+select('brand','Marca',M.brands,editing.brand||day.brand)+field('model','Modelo (ex.: Redmi Note 17)','text',editing.model,'required maxlength="50"')+field('color','Cor','text',editing.color,'required maxlength="18"')+field('memory','Memória (GB)','number',editing.mem,'required min="8" max="4096"')+field('qty','Quantidade (0 para baixar)','number',catalogPrefill&&!editId?'':editing.qty??1,'required min="0" max="999"')+field('since','Em estoque desde','date',catalogPrefill&&!editId?'':editing.since||date,'required max="'+E(date)+'"')+select('condition','Condição',['','Novo lacrado','Novo aberto','Seminovo','Ativado'],editing.condition)+field('battery','Bateria % (se medida)','number',editing.battery,'min="1" max="100"')+select('warranty','Garantia confirmada',['','Garantia da loja','Garantia do fabricante'],editing.warranty)+field('price','Preço no Pix (R$)','number',editing.price,'min="0.01" max="99999" step="0.01"')+field('valid','Validade do preço','date',editing.valid)+select('priority','Prioridade de giro',['1','2','3'],String(editing.priority||2))+'</div>'+
  check('physical','Conferência física agora (08h00–08h45, Brasília).',false,!confirmable||!window.StudioCloud?.ready)+check('priceChecked','Confirmei preço e validade. Sem marcar, o preço fica fora da legenda.',false,true)+check('pickup','Retirada presencial em Itaú de Minas confirmada.')+check('trade','Avaliação de troca confirmada.')+
- (confirmable?'':'<p class="mini">Fora da janela de conferência: o cadastro pode ser salvo, mas não libera oferta para o dia.</p>')+'<button class="btn primary">Salvar aparelho</button></form><h3>Aparelhos cadastrados</h3>';
+ (confirmable?'':'<p class="mini">Thiago ou outro dono confirma na janela de conferência; cadastro pode ser salvo sem liberar oferta.</p>')+'<button class="btn primary">Salvar aparelho</button></form><h3>Aparelhos cadastrados</h3>';
  h+=(items.length?'<ul class="so-days">'+items.map(u=>'<li>'+E(u.model)+' · '+E(u.color)+' · '+u.memory+' · '+u.qty+' un. · '+M.days(u.since,date)+' dias '+(M.physical(u,date)?'· conferido hoje':'')+' <button type="button" class="btn small" data-edit="'+E(u.id)+'">Editar</button></li>').join('')+'</ul>':'<p>Nenhuma unidade cadastrada. Não puxamos estoque ou preço presumido.</p>')+'</div>';return h}
 const sums=['respostas','whatsapp','orcamentos','vendas'];
 const labels=['Respostas','Conversas no WhatsApp','Orçamentos enviados','Vendas'];
@@ -262,13 +297,17 @@ function draw(){
  const tabs=visibleTabs(), manage=managers.includes(section)||section==='gestao';
  document.body.dataset.studioArea=section;
  host.innerHTML='<div class="so-layout">'+(!horizonWritable(c.date)?'<div class="so-box so-catalog" role="status">Calendário jan–fev em prévia. Ative a sincronização após a revisão das regras do Firebase. Nenhuma alteração será salva nesta data.</div>':'')+'<nav class="so-tabs" aria-label="Áreas do Social Studio">'+tabs.map(([id,label])=>button(id,label,(section===id||id==='gestao'&&manage)?'on':'')).join('')+'</nav>'+
- (section==='agora'?agora(c):section==='lote'?batch(c):section==='estoque'?stock(c):section==='fechar'?(manager()?closing(c)+repeatSuggestion(c)+moduleHtml('relatorio',c):quickClose(c)):section==='semana'?week(c):section==='gestao'?management(c):section==='ideias'?management(c)+ideas():section==='relatorio'?management(c)+moduleHtml(section,c):management(c)+moduleHtml(section,c))+'</div>';refreshGates();mountModules(c);
+ (section==='agora'?agora(c):section==='lote'?batch(c):section==='estoque'?stock(c):section==='fechar'?(manager()?closing(c)+repeatSuggestion(c)+moduleHtml('relatorio',c):quickClose(c)):section==='semana'?week(c):section==='gestao'?management(c):section==='gestao-dados'?management(c)+gestaoData(c):section==='ideias'?management(c)+ideas():section==='relatorio'?management(c)+moduleHtml(section,c):management(c)+moduleHtml(section,c))+'</div>';refreshGates();mountModules(c);
 }
 host.addEventListener('click',async event=>{
  const b=event.target.closest('button');if(!b||b.closest('[data-novidade]'))return;
  try{
  const c=context(),action=b.dataset.so;
  if(visibleTabs().some(([id])=>id===action)||manager()&&managers.includes(action)){section=action;draw();return}
+ if(b.dataset.device){
+  if(!c.idea||c.recorded||!c.block||c.date!==M.local().date||!readyDate(c.date)||!M.ideaModel(b.dataset.device))throw Error('Escolha o aparelho no bloco de hoje antes de gravar.');
+  update(c.date,{deviceIdea:{...c.d.deviceIdea,[c.block.id]:b.dataset.device}});draw();return;
+ }
  if(action==='show-top3'){const t=host.querySelector('.so-sub:has(.so-rank),.so-sub');if(t){const all=[...host.querySelectorAll('.so-sub')];const target=all.find(x=>x.querySelector('summary')?.textContent.includes('Top 3'));if(target){target.open=true;target.scrollIntoView({block:'center',behavior:'smooth'})}}return}
  if(action==='quick-mode'||action==='bonus'){
   if(c.day.special||c.date!==M.local().date||!window.StudioCloud?.ready)throw Error('Modo indisponível.');
@@ -312,7 +351,7 @@ host.addEventListener('click',async event=>{
 });
 function refreshStock(form){
  const now=M.local(),physical=form.elements.physical;
- physical.disabled=!horizonWritable(activeDate)||activeDate!==now.date||!M.inWindow(now.time)||!window.StudioCloud?.ready||!(Number(form.elements.qty.value)>0);
+ physical.disabled=!manager()||!horizonWritable(activeDate)||activeDate!==now.date||!M.inWindow(now.time)||!window.StudioCloud?.ready||!(Number(form.elements.qty.value)>0);
  if(physical.disabled)physical.checked=false;
  for(const k of ['priceChecked','pickup','trade']){const x=form.elements[k];x.disabled=!physical.checked;if(x.disabled)x.checked=false}
 }
@@ -328,16 +367,27 @@ host.addEventListener('change',event=>{const t=event.target;
  if(t.name==='ideaBrand'){brand=t.value;draw()}if(t.name==='ideaKind'){kind=t.value;draw()}if(t.name==='ideaTag'){tag=t.value;draw()}});
 function val(f,k){return String(f.get(k)??'').trim()}
 function checked(f,k){return f.has(k)}
-host.addEventListener('submit',event=>{
+host.addEventListener('submit',async event=>{
  const form=event.target;const action=form.dataset.form;if(form.closest('[data-novidade]')||!action)return;event.preventDefault();
  try{
  const c=context(),f=new FormData(form), {date,d,day,p,block,done}=c, now=M.local();
- if(action==='publish'){
+ if(action==='gestao-import'){
+   if(!manager()||date!==now.date||!readyDate(date))throw Error('Importe como gestor na data de hoje.');
+   const file=f.get('backup');if(!file||file.size>30*1024*1024)throw Error('Selecione um JSON de até 30 MB.');
+   const snapshot=M.summarizeGestao(JSON.parse(await file.text()));
+   if(snapshot.asof>date||!manager()||activeDate!==date||!readyDate(date))throw Error('Confira a data e o acesso antes de salvar.');
+   if(latestInsights(date)?.asof>snapshot.asof)throw Error('Já existe um resumo mais recente.');
+   update(date,{gestaoInsights:snapshot});toast('Resumo agregado salvo. Nenhuma oferta ou postagem criada.');
+ }else if(action==='device-idea'){
+   const idea=M.ideaModel(val(f,'model'));
+   if(!idea||!c.idea||c.recorded||!block||date!==now.date||!readyDate(date)||day.special||day.noOffer)throw Error('Digite um modelo válido de celular e escolha antes da gravação.');
+   update(date,{deviceIdea:{...d.deviceIdea,[block.id]:idea.model}});toast('Roteiro atualizado. Você escolhe o celular.');
+ }else if(action==='publish'){
    if(date!==now.date)throw Error('Selecione hoje para registrar uma publicação.');
    if(!c.recorded||!p||p.caption!==host.querySelector('.so-caption')?.textContent)throw Error('A legenda mudou. Atualize e confira antes de registrar.');
    const flags=flagsOf(f);
    if(!window.StudioCloud?.ready||!creativeOk(c)||!M.canRecord(p,flags))throw Error('Confira todos os itens obrigatórios antes de marcar.');
-   update(date,{done:{...done,[block.id]:{at:Date.now(),format:block.format,storyCount:block.storyCount||0,interaction:c.interaction?.id||null,mode:p.mode,unit:p.units[0]?.id||null,units:p.units.map(u=>u.id),slot:block.id==='principal'?(d.slot||block.time):block.time,real:now.time}}});toast('Publicação registrada. Confira a sincronização.');
+   update(date,{done:{...done,[block.id]:{at:Date.now(),format:block.format,storyCount:block.storyCount||0,interaction:c.interaction?.id||null,model:c.idea?.model||null,mode:p.mode,unit:p.units[0]?.id||null,units:p.units.map(u=>u.id),slot:block.id==='principal'?(d.slot||block.time):block.time,real:now.time}}});toast('Publicação registrada. Confira a sincronização.');
  }else if(action==='quickclose'){
    if(date!==now.date)throw Error('Selecione hoje para fechar.');
    const w=val(f,'whatsapp');if(!/^\d{1,5}$/.test(w))throw Error('Preencha a quantidade real de conversas, inclusive zero.');
@@ -352,7 +402,7 @@ host.addEventListener('submit',event=>{
    if(battery&&(!Number.isInteger(Number(battery))||+battery<1||+battery>100))throw Error('A bateria deve estar entre 1% e 100%.');
    if(!['Novo lacrado','Novo aberto','Seminovo','Ativado'].includes(condition)||!['','Garantia da loja','Garantia do fabricante'].includes(warranty))throw Error('Selecione condição e garantia da lista.');
    const physical=checked(f,'physical'),priceChecked=checked(f,'priceChecked');
-   if(physical&&(date!==now.date||!M.inWindow(now.time)||qty<1))throw Error('Oferta exige quantidade disponível e conferência do dia entre 08h00 e 08h45, no horário de Brasília.');
+   if(physical&&(!manager()||date!==now.date||!M.inWindow(now.time)||qty<1))throw Error('Oferta exige quantidade disponível e conferência do dia entre 08h00 e 08h45, no horário de Brasília.');
    if(priceChecked&&(!physical||!Number.isFinite(price)||price<=0||!valid||valid<date))throw Error('Para publicar preço, confira a unidade, informe preço e validade atual.');
    if(price!==null&&(!Number.isFinite(price)||price<=0||price>99999))throw Error('Confira o preço digitado.');
    if(date!==now.date)throw Error('Atualize o estoque selecionando hoje.');
