@@ -5,7 +5,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const root=path.resolve(__dirname,'..');
 const analytics={schema:2,timezone:'America/Sao_Paulo',lastImport:'2026-12-22T11:00:00Z',records:Array.from({length:30},(_,i)=>({id:'https://www.instagram.com/p/FIXTURE_'+i+'/',date:'2026-12-'+String(21-Math.floor(i/3)).padStart(2,'0'),hour:10+i%3,minute:0,type:i%3?'Reel':'Carrossel',text:'Escolher um celular pelo uso '+(i%2?'em Itaú de Minas, mande uma mensagem no WhatsApp.':'compare uma tarefa.'),views:100+i,reach:80,impressions:null,likes:0,comments:0,shares:0,saves:1,replies:null,clicks:null,interactions:1,source:'fixture.csv'}))};
 const mock=`
- window.__qaRole='owner';window.__qaPerson='Thiago'; window.__qaReady=true;window.__qaWrites=0;
+ window.__qaRole='owner';window.__qaPerson='Thiago';window.STUDIO_HORIZON_RELEASE=true; window.__qaReady=true;window.__qaWrites=0;
  state=StudioShared.emptyState();state.notes['2026-12-22']='Nota legada fictícia';
  const callbacks=[];const sample=${JSON.stringify(analytics)};
  save=function(){StudioShared.flatten(state);window.__qaWrites++};
@@ -92,6 +92,12 @@ let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++;console.log('OK '+m)};
     const cf=h.locator('[data-comp-form]');await cf.locator('[name=vendor]').fill('Loja Fictícia');await cf.locator('[name=brand]').selectOption('iPhone');await cf.locator('[name=model]').fill('iPhone 17');await cf.locator('[name=gb]').fill('256');await cf.locator('[name=color]').fill('Azul');await cf.locator('[name=condition]').selectOption('Novo lacrado');await cf.locator('[name=payment]').selectOption('Pix');await cf.locator('[name=price]').fill(price);await cf.locator('[name=observed]').check();await cf.locator('button').click();
    }
    ok((await h.locator('[data-novidade=concorrentes]').innerText()).includes('mudança(s) de preço comparável'),width+' nova observação equivalente mostra alerta interno');
+   await tab('melhorias');ok((await h.innerText()).includes('Conselho de melhoria'),width+' conselho IA na gestão');
+   const begin='2026-12-16',end='2026-12-22',audit={inicio:begin,fim:end,observacao:'Muse relata testar avaliação da troca',sugestoes:[{tipo:'Testar',titulo:'Avaliação do usado',acao:'Testar enquete da troca',metric:'whatsapp',valor:3}]};
+   await h.locator('[data-mu-import] textarea').fill(JSON.stringify(audit));await h.locator('[data-mu-import] button').click();
+   ok((await h.innerText()).includes('Avaliação do usado')&&(await h.innerText()).includes('pendente'),width+' importação manual com dados exatos');
+   await h.locator('[data-mu=validada]').click();await h.locator('[data-mu=testando]').click();
+   ok((await h.innerText()).includes('testando')&&(await h.innerText()).includes('Aguarde 7 dias'),width+' validação e teste não publicam automaticamente');
    await tab('semana');ok((await h.innerText()).includes('PREMIUM22')&&(await h.innerText()).includes('PARADO26'),width+' calendário anterior intacto');
    ok(await page.evaluate(()=>StudioComercial.unpack(state.notes['2026-12-22'],StudioRoteiro).text.includes('Nota legada fictícia')),width+' nota legada preservada');
    ok(await page.evaluate(()=>{const d=StudioComercial.unpack(state.notes['2026-12-22'],StudioRoteiro).data;return d.stock?.length===1&&!!d.done?.enquete&&d.report?.vendas===1}),width+' estoque, bloco e fechamento compartilham a nota sem sobrescrita');
@@ -111,6 +117,13 @@ let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++;console.log('OK '+m)};
    ok((await h.innerText()).includes('05/01')&&await h.locator('[data-form=time]').count()===1,width+' calendário vivo de janeiro editável');
    await h.locator('[name=topic]').selectOption('Troca e orçamento');await h.locator('[name=slot]').selectOption('12:00');await h.locator('[data-form=time] button').click();
    ok(await page.evaluate(()=>StudioComercial.unpack(state.notes['2027-01-05'],StudioRoteiro).data.plan.topic==='Troca e orçamento'),width+' pauta futura salva sem tocar dezembro');
+   await page.clock.setFixedTime(new Date('2027-01-05T11:15:00Z'));
+   await tab('melhorias');await h.locator('[data-mu=open][data-date="2026-12-22"]').click();
+   ok((await h.innerText()).includes('Avaliação do usado')&&await h.locator('[data-mu=concluida]').count()===1,width+' avaliação antiga recuperada após sete dias');
+   await h.locator('[data-mu=concluida]').click();
+   ok(await page.evaluate(()=>StudioComercial.unpack(state.notes['2026-12-22'],StudioRoteiro).data.museReview.items[0].status==='concluida'),width+' conclusão auditada guarda histórico e não altera pauta');
+   await page.evaluate(()=>setDate('2027-01-05'));
+
    await page.clock.setFixedTime(new Date('2027-01-05T11:15:00Z'));await page.evaluate(()=>{window.__qaRole='editor';window.__qaPerson='Isis';setDate('2027-01-05')});await tab('agora');
    ok(await h.locator('.so-photo-link').count()===1,width+' catálogo de fotos ligado à tela da Isis');await h.locator('[data-so=quick-mode]').click();
    ok((await h.innerText()).includes('MODO RÁPIDO')&&await h.locator('.so-kicker').innerText()==='AGORA · 0/3 Stories · MODO RÁPIDO',width+' modo rápido de três stories sem cobrança');
@@ -124,7 +137,9 @@ let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++;console.log('OK '+m)};
    await page.evaluate(()=>setDate('2027-02-28'));await tab('semana');ok((await h.innerText()).includes('28/02'),width+' horizonte até último dia de fevereiro');
       await page.clock.setFixedTime(new Date('2027-02-22T11:15:00Z'));await page.reload();await h.locator('.so-tabs').waitFor();
    ok(await page.locator('#studio-live-date').inputValue()==='2027-02-22'&&(await h.innerText()).includes('MAX270222'),width+' abertura real em fevereiro usa a data atual no plano vivo');
-      ok(!errors.length,width+' sem erro de JS: '+errors.join(','));
+      await page.evaluate(()=>{window.STUDIO_HORIZON_RELEASE=false;window.__qaRole='owner';window.__qaPerson='Thiago'});await tab('semana');
+   ok((await h.innerText()).includes('jan–fev em prévia')&&await h.locator('[data-form=time]').count()===0,width+' data futura em modo seguro quando regras não publicadas');
+   ok(!errors.length,width+' sem erro de JS: '+errors.join(','));
    await page.close();
   }
   console.log(checks+' verificações integradas OK');

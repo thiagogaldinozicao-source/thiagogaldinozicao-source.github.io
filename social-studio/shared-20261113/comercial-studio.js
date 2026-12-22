@@ -5,7 +5,10 @@ const back=document.createElement('button');back.type='button';back.className='b
 const esc=safe, E=(v)=>esc(String(v??'')), opts=(xs,v)=>xs.map(x=>'<option'+(x===v?' selected':'')+'>'+E(x)+'</option>').join('');
 const node=(id)=>document.getElementById(id);
 function entry(date){return M.unpack(state.notes[date],R).data}
+const horizonWritable=date=>date<'2027-01-01'||window.STUDIO_HORIZON_RELEASE===true;
+const readyDate=date=>!!window.StudioCloud?.ready&&horizonWritable(date);
 function update(date,fields){
+ if(!horizonWritable(date))throw Error('Jan–fev está em prévia até liberar as regras de sincronização. Nenhuma alteração foi salva.');
  if(!window.StudioCloud?.ready)throw Error('Aguarde a conexão com o Studio antes de salvar.');
  let packed;try{packed=M.pack(state.notes[date],fields,R)}catch(e){if(/anotações deste dia estão cheias/i.test(e.message))throw Error('O registro deste dia atingiu o limite de 4.000 caracteres. Nenhuma alteração foi salva. Preserve o histórico e fale com o gestor.');throw e}
  if(packed.length>4000)throw Error('O registro deste dia atingiu o limite compartilhado de 4.000 caracteres. Nenhuma alteração foi salva; preserve os registros anteriores.');
@@ -23,11 +26,11 @@ const extensions=window.StudioNovidades;
 const person=()=>window.StudioCloud?.person||(window.StudioCloud?.role==='owner'?'Gestão':'Equipe');
 const manager=()=>window.StudioCloud?.role==='owner'&&['Thiago','Karen','Gestão'].includes(person());
 const stockAccess=()=>manager()||person()==='Karina';
-const managers=['radar','oferta','descoberta','concorrentes','criativos','ideias','relatorio'];
+const managers=['radar','oferta','descoberta','concorrentes','criativos','ideias','relatorio','melhorias'];
 function visibleTabs(){return [['agora','Agora'],['lote','Lote 3 vídeos'],['semana','Semana'],['fechar','Fechar dia'],...(stockAccess()?[['estoque','Estoque']]:[]),...(manager()?[['gestao','Gestão']]:[])]}
-const moduleLabels={radar:'Radar de referências',oferta:'Ofertas e brindes',descoberta:'Descoberta · 30 posts',concorrentes:'Concorrentes',criativos:'Criativos e aprovação',ideias:'Banco de ideias',relatorio:'Relatórios'};
+const moduleLabels={radar:'Radar de referências',oferta:'Ofertas e brindes',descoberta:'Descoberta · 30 posts',concorrentes:'Concorrentes',criativos:'Criativos e aprovação',ideias:'Banco de ideias',relatorio:'Relatórios',melhorias:'🤖 Avaliação e melhorias IA'};
 const expanded=new Set();
-const api={entry,update,person,redraw:()=>draw(),toast,copy,esc:E,ready:()=>!!window.StudioCloud?.ready,role:()=>window.StudioCloud?.role||null,local:M.local,dates:()=>liveDates.slice(),publications:()=>window.StudioCloud?.ready?(extensions?.publications()||[]):[],publicationSource:()=>window.StudioCloud?.ready?extensions?.publicationSource():null,openResults:()=>view('resultados')};
+const api={entry,update,person,redraw:()=>draw(),toast,copy,esc:E,ready:()=>readyDate(activeDate),role:()=>window.StudioCloud?.role||null,local:M.local,dates:()=>liveDates.slice(),publications:()=>window.StudioCloud?.ready?(extensions?.publications()||[]):[],publicationSource:()=>window.StudioCloud?.ready?extensions?.publicationSource():null,openResults:()=>view('resultados'),openReview:date=>{if(!manager())return;setDate(date);section='melhorias';draw()}};
 function moduleHtml(id,c,collapsible=false){
  const x=extensions?.get(id);if(!x)return '';
  let body;try{body=x.render(c,api)}catch(e){body='<div class="so-box"><p class="so-bad">Não foi possível abrir este recurso. O restante do Studio permanece disponível.</p></div>'}
@@ -89,7 +92,7 @@ function catalogNotice(){
 const flagsOf=f=>Object.fromEntries(['checked','price','phones','noData','copyReady'].map(k=>[k,f.has(k)]));
 function refreshPublish(form){
  const c=context(),b=form.querySelector('button[type=submit]'); if(!b)return;
- b.disabled=!c.recorded||c.date!==M.local().date||!window.StudioCloud?.ready||c.p?.caption!==host.querySelector('.so-caption')?.textContent||!creativeOk(c)||!M.canRecord(c.p,flagsOf(new FormData(form)));
+ b.disabled=!horizonWritable(c.date)||!c.recorded||c.date!==M.local().date||!window.StudioCloud?.ready||c.p?.caption!==host.querySelector('.so-caption')?.textContent||!creativeOk(c)||!M.canRecord(c.p,flagsOf(new FormData(form)));
 }
 function top3(c){
  if(c.day.special||c.day.noOffer)return '';
@@ -135,7 +138,7 @@ function agora(c){
  if(day.off)return h+'<h2>Dia livre</h2><p>Sem gravação, postagem ou fechamento obrigatório.</p></div>';
  if(date<'2026-12-21')return h+'<h2>Registro histórico</h2><p>Seu histórico continua intacto.</p>'+button('archive','Ver resultados antigos')+'</div>';
  if(!block)return h+'<h2>Você concluiu o roteiro!</h2><p>Agora registre as conversas do dia. Sem cobrança por extras.</p>'+button('fechar','Fechar o dia','primary')+(!day.special&&!day.quick&&!d.bonus&&date===M.local().date?button('bonus','Se tiver tempo · mais 2 Stories','ghost'):'')+'</div>'+repeatSuggestion(c);
- const current=date===M.local().date,ready=window.StudioCloud?.ready;
+ const current=date===M.local().date,ready=readyDate(date);
  const photo=M.catalogPhoto(p.units[0]||c.unit,catalogRows());
  const product=p.units.length?p.units.map(u=>u.model).join(' · '):(!day.special&&!day.noOffer&&day.unitCount===1&&c.unit?c.unit.model+' · foco do dia (sem oferta neste bloco)':'Conteúdo educativo, sem oferta');
  const title=c.recorded?'Publicar agora':day.quick||block.id==='fecho'||block.id==='bonus'?'Reaproveitar agora':block.format==='Carrossel'?'Preparar agora':'Gravar agora';
@@ -183,7 +186,7 @@ function batch(c){
  if(c.reuse&&!c.d.batch?.mask)return '<div class="so-box so-focus"><div class="so-kicker">REAPROVEITAR</div><h2>Seu lote desta semana está pronto</h2><p>Use um dos três clipes já gravados. Reaproveite um dos clipes, com a enquete de hoje. Não mostre preço antigo, estoque não conferido ou código interno.</p><p>Dois lotes por semana (seg/qui ou próximo dia disponível), cinco Reels e um clipe reserva. Publique só após a conferência do Agora.</p>'+button('agora','Ir para o Agora','primary')+'</div>';
  if(c.reuseEducation||c.weekBatches>=2&&!c.d.batch?.mask)return '<div class="so-box"><h2>Reaproveite, sem novo lote</h2><p>Use só um trecho educativo neutro dos vídeos prontos. Se a condição do aparelho não foi confirmada hoje, não anuncie unidade nem preço. Não precisa gravar um terceiro lote.</p>'+button('agora','Ir para o Agora','primary')+'</div>';
  if(c.day.quick)return '<div class="so-box"><h2>Modo rápido</h2><p>Hoje não precisa gravar outro lote. Use fotos e vídeos já prontos que não anunciem preço antigo.</p>'+button('agora','Voltar ao Agora','primary')+'</div>';
- const mask=c.d.batch?.key===b.key?Number(c.d.batch.mask)||0:0, i=b.clips.findIndex((_,j)=>!(mask&(1<<j))),ready=c.date===M.local().date&&window.StudioCloud?.ready;
+ const mask=c.d.batch?.key===b.key?Number(c.d.batch.mask)||0:0, i=b.clips.findIndex((_,j)=>!(mask&(1<<j))),ready=c.date===M.local().date&&readyDate(c.date);
  let h='<div class="so-box so-focus"><div class="so-kicker">LOTE · '+b.clips.filter((_,j)=>mask&(1<<j)).length+'/3</div><h2>3 vídeos em 20 minutos</h2><p>Dois lotes por semana · 5 Reels e um reserva.</p><p>'+E(b.base)+'</p><div class="so-device"><strong>'+E(b.unit?.model||'Dicas educativas')+'</strong><span>'+E(b.code)+'</span></div>';
  if(i<0)return h+'<h3>Os três vídeos estão gravados!</h3><p>Use os clipes nos blocos do Agora; nenhum foi marcado publicado automaticamente.</p>'+button('agora','Voltar ao Agora','primary')+button('batch-reset','Recomeçar lote','ghost')+'</div>';
  const clip=b.clips[i];return h+'<div class="so-focus-meta">Vídeo '+(i+1)+' de 3 · 7–15 segundos · '+[5,7,8][i]+' min de preparo</div><h3>'+E(clip.title)+'</h3><div class="so-script"><span>FALA</span><blockquote>'+E(clip.speech)+'</blockquote><span>CENA</span><p>'+E(clip.scene)+'</p><p>Story interativo: '+E(clip.interaction)+'. Código '+E(b.code)+' só no Studio; não coloque na tela nem na legenda.</p></div><button class="btn primary so-main-action" data-so="batch-done" type="button" '+(!ready?'disabled':'')+'>Feito · próximo vídeo</button><p class="so-hint">Grave vertical, use a mesma luz e cenário. Sem publicação automática.</p></div>';
@@ -191,7 +194,7 @@ function batch(c){
 function quickClose(c){
  if(!c.day.key)return '<div class="so-box"><h2>Dia especial</h2><p>Sem fechamento comercial obrigatório hoje. Aproveite o descanso.</p>'+button('agora','Voltar ao Agora')+'</div>';
  const total=c.day.blocks.length, pub=c.day.blocks.filter(x=>c.done[x.id]).length, rec=c.day.blocks.filter(x=>c.done[x.id]||c.d.rec?.[x.id]).length,stories=c.day.blocks.filter(x=>c.done[x.id]).reduce((n,b)=>n+(c.done[b.id]?.storyCount??b.storyCount??0),0);
- return '<div class="so-box so-focus"><h2>Fechar em 30 segundos</h2><div class="so-device"><strong>'+rec+'/'+total+' materiais prontos · '+pub+'/'+total+' blocos publicados · '+stories+' Stories</strong><span>'+E(c.day.key||'Sem código')+'</span></div><form data-form="quickclose">'+field('whatsapp','Quantas conversas reais esta interação gerou hoje?','number',c.d.report?.whatsapp,'required min="0" max="99999" inputmode="numeric"')+'<button class="btn primary so-main-action" '+(c.date!==M.local().date?'disabled':'')+'>Salvar fechamento</button></form><p class="so-hint">Não invente números. Zero é válido; vazio fica pendente. Gestão completa orçamentos e vendas.</p>'+ (c.d.quick?'<p class="so-good">Fechamento rápido registrado.</p>':'')+button('agora','Voltar ao Agora','ghost')+'</div>'+repeatSuggestion(c);
+ return '<div class="so-box so-focus"><h2>Fechar em 30 segundos</h2><div class="so-device"><strong>'+rec+'/'+total+' materiais prontos · '+pub+'/'+total+' blocos publicados · '+stories+' Stories</strong><span>'+E(c.day.key||'Sem código')+'</span></div><form data-form="quickclose">'+field('whatsapp','Quantas conversas reais esta interação gerou hoje?','number',c.d.report?.whatsapp,'required min="0" max="99999" inputmode="numeric"')+'<button class="btn primary so-main-action" '+(c.date!==M.local().date||!horizonWritable(c.date)?'disabled':'')+'>Salvar fechamento</button></form><p class="so-hint">Não invente números. Zero é válido; vazio fica pendente. Gestão completa orçamentos e vendas.</p>'+ (c.d.quick?'<p class="so-good">Fechamento rápido registrado.</p>':'')+button('agora','Voltar ao Agora','ghost')+'</div>'+repeatSuggestion(c);
 }
 function management(c){
  if(!manager())return agora(c);
@@ -246,7 +249,7 @@ function ideas(){
 }
 function week(c){
  const dates=M.weekDates(c.date).filter(x=>liveDates.includes(x)), wk=c.d.slot&&['10:00','11:00','12:00'].includes(c.d.slot)?c.d.slot:'11:00';
- const canPlan=manager()&&c.date>=M.local().date&&c.date>='2026-12-22'&&!Object.keys(c.done).length;
+ const canPlan=manager()&&horizonWritable(c.date)&&c.date>=M.local().date&&c.date>='2026-12-22'&&!Object.keys(c.done).length;
  return '<div class="so-box"><h2>Semana · '+E(dates[0]?.split('-').reverse().join('/')||'')+' a '+E(dates.at(-1)?.split('-').reverse().join('/')||'')+'</h2><p>Meta de 6 Stories; 8 só como bônus. Dois lotes de 20 minutos (seg/qui ou outro dia útil), cinco Reels e um reserva; nada à noite.</p><ul class="so-days">'+dates.map(x=>{
   const record=entry(x),d=M.applyMode(M.schedule(x,record.strong!==false,record.slot,record.plan),record);
   return '<li><button class="btn small" data-date="'+x+'">'+x.slice(8)+'/'+x.slice(5,7)+' · Abrir</button> <b>'+E(d.theme)+'</b> · '+E(d.format)+(d.key?' · '+E(d.key):'')+(d.quick?' · Modo rápido':'')+'<ul>'+d.blocks.map(b=>'<li>'+E(b.time)+' · '+E(b.person)+' · '+E(b.format)+' · '+E(b.title)+(b.storyCount?' · '+b.storyCount+' Story(s)':'')+'</li>').join('')+'</ul></li>'
@@ -258,7 +261,7 @@ function draw(){
  if((managers.includes(section)||section==='gestao')&&!manager()||section==='estoque'&&!stockAccess())section='agora';
  const tabs=visibleTabs(), manage=managers.includes(section)||section==='gestao';
  document.body.dataset.studioArea=section;
- host.innerHTML='<div class="so-layout"><nav class="so-tabs" aria-label="Áreas do Social Studio">'+tabs.map(([id,label])=>button(id,label,(section===id||id==='gestao'&&manage)?'on':'')).join('')+'</nav>'+
+ host.innerHTML='<div class="so-layout">'+(!horizonWritable(c.date)?'<div class="so-box so-catalog" role="status">Calendário jan–fev em prévia. Ative a sincronização após a revisão das regras do Firebase. Nenhuma alteração será salva nesta data.</div>':'')+'<nav class="so-tabs" aria-label="Áreas do Social Studio">'+tabs.map(([id,label])=>button(id,label,(section===id||id==='gestao'&&manage)?'on':'')).join('')+'</nav>'+
  (section==='agora'?agora(c):section==='lote'?batch(c):section==='estoque'?stock(c):section==='fechar'?(manager()?closing(c)+repeatSuggestion(c)+moduleHtml('relatorio',c):quickClose(c)):section==='semana'?week(c):section==='gestao'?management(c):section==='ideias'?management(c)+ideas():section==='relatorio'?management(c)+moduleHtml(section,c):management(c)+moduleHtml(section,c))+'</div>';refreshGates();mountModules(c);
 }
 host.addEventListener('click',async event=>{
@@ -309,7 +312,7 @@ host.addEventListener('click',async event=>{
 });
 function refreshStock(form){
  const now=M.local(),physical=form.elements.physical;
- physical.disabled=activeDate!==now.date||!M.inWindow(now.time)||!window.StudioCloud?.ready||!(Number(form.elements.qty.value)>0);
+ physical.disabled=!horizonWritable(activeDate)||activeDate!==now.date||!M.inWindow(now.time)||!window.StudioCloud?.ready||!(Number(form.elements.qty.value)>0);
  if(physical.disabled)physical.checked=false;
  for(const k of ['priceChecked','pickup','trade']){const x=form.elements[k];x.disabled=!physical.checked;if(x.disabled)x.checked=false}
 }

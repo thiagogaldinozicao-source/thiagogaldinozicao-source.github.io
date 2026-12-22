@@ -6,8 +6,8 @@
   },
   {
     "arquivo": "REVISAO-2026-12-22.md",
-    "bytes": 15787,
-    "sha256": "5eb00cab0531e1a22149a4d3662612dffe586aa07da5ba0246339addff596a0c"
+    "bytes": 18001,
+    "sha256": "86b4fd480c6bf60bd0ac2bf3c2da56c1664a0805cc4544fb976be120dffbf40d"
   },
   {
     "arquivo": "analytics.css",
@@ -61,8 +61,8 @@
   },
   {
     "arquivo": "index.html",
-    "bytes": 163993,
-    "sha256": "22424db65185ace9a12006c3f9c62bbfb9256381b4a9c8cecbdfc8173b7da8bf"
+    "bytes": 164087,
+    "sha256": "9c97065a4065e6115a77b521629a07a83fd6050d182a01dc2773787f2f91b69d"
   },
   {
     "arquivo": "shared-20261113/analytics.css",
@@ -116,8 +116,8 @@
   },
   {
     "arquivo": "shared-20261113/comercial-studio.js",
-    "bytes": 48716,
-    "sha256": "ad80f041a001b474cc6ac9f77d934293964dff198d21f1e6ab3a190851cb784c"
+    "bytes": 49468,
+    "sha256": "89b50354546d0e5e50c36dab51945bd6a4a0fb53899bc9d9b6173dbb6b827702"
   },
   {
     "arquivo": "shared-20261113/comercial.css",
@@ -141,8 +141,8 @@
   },
   {
     "arquivo": "shared-20261113/firebase-config.js",
-    "bytes": 357,
-    "sha256": "42c459625e588c749943eb366125a856ae460701ac670066106e0acdb662dc60"
+    "bytes": 475,
+    "sha256": "e8967c96b310d144ef4f4b510ba4f3d7aede769e7228b8bfb4ccf1c4ee37f0a0"
   },
   {
     "arquivo": "shared-20261113/index.html",
@@ -213,6 +213,11 @@
     "arquivo": "shared-20261113/novidades-descoberta.js",
     "bytes": 13716,
     "sha256": "0f434e9789f011c67f8031c6fea5b948bfc70bd72b9606826d052bd060ae706a"
+  },
+  {
+    "arquivo": "shared-20261113/novidades-melhorias.js",
+    "bytes": 12062,
+    "sha256": "1a8e7c49cacd9eacabc69184ca5648b3ca6b2b708c48233927eb9516322b2ddf"
   },
   {
     "arquivo": "shared-20261113/novidades-oferta-relatorio.js",
@@ -301,8 +306,8 @@
   },
   {
     "arquivo": "tests/novidades-20261222-ui.cjs",
-    "bytes": 20003,
-    "sha256": "086310420105d08023a8a4418d321d51c05f49f394859200e14df46f846cf30d"
+    "bytes": 21896,
+    "sha256": "737f419707ab41e010c92ffc76b8b979df626d295934634ca5080a91056b2014"
   },
   {
     "arquivo": "tests/novidades-concorrentes.test.cjs",
@@ -318,6 +323,11 @@
     "arquivo": "tests/novidades-criativos.test.cjs",
     "bytes": 8661,
     "sha256": "fbb5ba1256298acc882b83a56e11ac95fdd41d2c3d619051d9abb467009f62ff"
+  },
+  {
+    "arquivo": "tests/novidades-melhorias.test.cjs",
+    "bytes": 3645,
+    "sha256": "6d1f6a13170148b9057892c0331ceda811c5b5abd350884f30b054eec4f7ac1a"
   },
   {
     "arquivo": "tests/radar-ui.test.cjs",
