@@ -224,12 +224,12 @@ function quickClose(c){
 }
 function gestaoData(c){
  if(!manager())return '';
- const x=c.insights, row=(r)=>'<li><b>'+E(r[0])+'</b><span>'+E(r[1])+' un. no retrato'+(r[2]===null?'':' · até '+E(r[2])+' dias de entrada')+' · '+E(r[4])+' vendidos</span></li>';
+ const x=c.insights, row=(r)=>'<li><b>'+E(r[0])+'</b><span>'+(r[1]===null?'Estoque não informado':E(r[1])+' un. '+(x?.partial?'paradas >45 dias':'no retrato'))+(r[2]===null?'':' · até '+E(r[2])+' dias de entrada')+' · '+(r[4]===null?'Vendas não informadas':(x?.partial?'≥ ':'')+E(r[4])+' vendidos')+'</span></li>';
  const sales=x?.rows?.slice().sort((a,b)=>b[4]-a[4]).filter(r=>r[4]>0).slice(0,5)||[];
  const giro=x?.rows?.slice().filter(r=>r[1]>0).sort((a,b)=>(b[1]*5+(b[2]??0)*2+b[3]*3)-(a[1]*5+(a[2]??0)*2+a[3]*3)).slice(0,5)||[];
- return '<div class="so-box"><h2>Inteligência do Gestão</h2><p>Importe o backup do Gestão para cruzar estoque repetido, tempo de entrada e vendas dos últimos 90 dias. O arquivo é processado no navegador; só estatísticas por modelo são salvas. Não confirma oferta.</p>'+
- (x?'<p><b>Retrato de '+E(x.asof)+'</b> · '+E(x.total)+' celulares vendidos no período registrado'+(x.from?' desde '+E(x.from):'')+'. '+E(x.unmatched)+' item(ns) sem modelo reconhecido; '+E(x.omitted)+' modelo(s) fora do resumo compacto.</p><h3>O que vendeu bem · modelos no resumo</h3><ol class="so-rank">'+sales.map(row).join('')+'</ol><h3>Giro · estoque acumulado</h3><ol class="so-rank">'+giro.map(row).join('')+'</ol><p class="so-hint">No Agora, o 18 Pro Max continua protagonista; depois a alternativa premium seminova e uma opção de entrada. Use perguntas de troca, demonstração e objeções. Os volumes não provam a causa da venda.</p>':'<p>Sem resumo importado. Os nomes do catálogo continuam disponíveis para a Isis.</p>')+
- '<form data-form="gestao-import"><label class="so-field">Backup JSON do Gestão<input type="file" name="backup" accept=".json,application/json" required></label><button class="btn primary" type="submit">Analisar e salvar resumo</button></form><small>Somente gestores. Não é sincronização automática nem acesso a dados de clientes.</small></div>';
+ return '<div class="so-box"><h2>Inteligência do Gestão</h2><p>Prefira o resumo agrupado do Gestão: estoque parado e líderes mensais. Sem clientes, identificadores ou valores. A referência não confirma oferta.</p>'+
+ (x?'<p><b>Retrato de '+E(x.asof)+'</b> · '+(x.partial?'Leitura parcial dos relatórios: '+E(x.orders)+' vendas da loja nos meses '+E(x.months.map(m=>m[0]).join(', '))+'. '+E(x.total)+' unidades entre os líderes exibidos (mínimo observado, não total de celulares). Estoque limitado a itens parados há mais de 45 dias.':E(x.total)+' celulares vendidos no período registrado'+(x.from?' desde '+E(x.from):'')+'. '+E(x.unmatched)+' item(ns) sem modelo reconhecido.')+' '+E(x.omitted)+' modelo(s) fora do resumo compacto.</p><h3>O que vendeu bem · modelos no resumo</h3><ol class="so-rank">'+sales.map(row).join('')+'</ol><h3>Giro · estoque acumulado</h3><ol class="so-rank">'+giro.map(row).join('')+'</ol><p class="so-hint">No Agora, o 18 Pro Max continua protagonista; depois a alternativa premium seminova e uma opção de entrada. Use perguntas de troca, demonstração e objeções. Os volumes não provam a causa da venda.</p>':'<p>Sem resumo importado. Os nomes do catálogo continuam disponíveis para a Isis.</p>')+
+ '<form data-form="gestao-aggregate"><label class="so-field">Resumo agregado (JSON do relatório)<textarea name="summary" required rows="4" placeholder="Cole o resumo agrupado, sem dados de clientes"></textarea></label><button class="btn primary" type="submit">Salvar referência agregada</button></form><details class="so-sub"><summary>Importar backup existente (alternativa)</summary><form data-form="gestao-import"><label class="so-field">Backup JSON do Gestão<input type="file" name="backup" accept=".json,application/json" required></label><button class="btn primary" type="submit">Analisar e salvar resumo</button></form></details><small>Somente gestores. Não é sincronização automática nem acesso a dados de clientes.</small></div>';
 }
 function management(c){
  if(!manager())return agora(c);
@@ -371,7 +371,13 @@ host.addEventListener('submit',async event=>{
  const form=event.target;const action=form.dataset.form;if(form.closest('[data-novidade]')||!action)return;event.preventDefault();
  try{
  const c=context(),f=new FormData(form), {date,d,day,p,block,done}=c, now=M.local();
- if(action==='gestao-import'){
+ if(action==='gestao-aggregate'){
+   if(!manager()||date!==now.date||!readyDate(date))throw Error('Importe como gestor na data de hoje.');
+   const raw=val(f,'summary');if(raw.length>20000)throw Error('O resumo deve conter só os totais por modelo.');
+   const snapshot=M.summarizeGestaoAggregate(JSON.parse(raw));
+   if(snapshot.asof>date||latestInsights(date)?.asof>snapshot.asof||latestInsights(date)?.asof===snapshot.asof&&latestInsights(date)?.partial!==true)throw Error('Já existe um resumo completo ou mais recente, ou a data é futura.');
+   update(date,{gestaoInsights:snapshot});toast('Referência agregada salva. Nenhuma oferta foi confirmada.');
+ }else if(action==='gestao-import'){
    if(!manager()||date!==now.date||!readyDate(date))throw Error('Importe como gestor na data de hoje.');
    const file=f.get('backup');if(!file||file.size>30*1024*1024)throw Error('Selecione um JSON de até 30 MB.');
    const snapshot=M.summarizeGestao(JSON.parse(await file.text()));

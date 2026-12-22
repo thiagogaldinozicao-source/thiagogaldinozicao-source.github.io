@@ -192,9 +192,9 @@ function suggestions({date,stock=[],catalog=[],catalogDate='',confirmed=[],insig
   x.lacrado ||= u.condition==='Novo lacrado';
  }
  if(Array.isArray(insights?.rows)&&insights.asof<=date)for(const r of insights.rows){
-  if(!Array.isArray(r)||r.length!==5||![r[1],r[3],r[4]].every(v=>Number.isSafeInteger(v)&&v>=0)||r[2]!==null&&(!Number.isSafeInteger(r[2])||r[2]<0))continue;
+  if(!Array.isArray(r)||r.length!==5||![r[1],r[3],r[4]].every(v=>((insights.partial===true&&v===null)||(Number.isSafeInteger(v)&&v>=0)))||r[2]!==null&&(!Number.isSafeInteger(r[2])||r[2]<0))continue;
   const x=get(r[0]);if(!x)continue;
-  x.gestaoQty=r[1];x.gestaoAge=r[2];x.gestaoLacrado=r[3];x.sold=r[4];x.asof=insights.asof;
+  x.gestaoQty=r[1];x.gestaoAge=r[2];x.gestaoLacrado=r[3];x.sold=r[4];x.asof=insights.asof;x.partial=insights.partial===true;
  }
  for(const g of confirmed||[]){const x=get(g.unit?.model);if(x)x.checked=true}
  for(const n of editorialFallback)get(n);
@@ -204,10 +204,10 @@ function suggestions({date,stock=[],catalog=[],catalogDate='',confirmed=[],insig
   const sources=[];
   if(x.registeredQty)sources.push({date:x.registeredDate,qty:x.registeredQty,origin:'cadastro interno',age:x.age,lacrado:x.lacrado});
   if(x.catalogQty)sources.push({date:catalogDate,qty:x.catalogQty,origin:'catálogo',age:null,lacrado:false});
-  if(x.asof)sources.push({date:x.asof,qty:x.gestaoQty,origin:'Gestão',age:x.gestaoAge,lacrado:x.gestaoLacrado>0});
+  if(x.asof&&x.gestaoQty!==null)sources.push({date:x.asof,qty:x.gestaoQty,origin:x.partial?'Gestão · parados >45 dias':'Gestão',age:x.gestaoAge,lacrado:x.gestaoLacrado>0});
   sources.sort((a,b)=>b.date.localeCompare(a.date));
   const newest=sources[0],dated=sources.find(v=>v.age!==null&&v.age!==undefined);
-  const reason=[newest?newest.qty+' un. no '+newest.origin+(newest.date?' ('+newest.date+')':''):'Sugestão editorial',dated?dated.age+' dias no registro'+(dated.date?' de '+dated.date:''):'',x.sold!==undefined?x.sold+' vendidos no período':'',x.checked?'conferido hoje':'sem confirmação de hoje'].filter(Boolean).join(' · ');
+  const reason=[newest?newest.qty+' un. no '+newest.origin+(newest.date?' ('+newest.date+')':''):'Sugestão editorial',dated?dated.age+' dias no registro'+(dated.date?' de '+dated.date:''):'',x.sold!==undefined&&x.sold!==null?(x.partial?'≥ ':'')+x.sold+' vendidos'+(x.partial?' entre os líderes mensais':' no período'):'',x.checked?'conferido hoje':'sem confirmação de hoje'].filter(Boolean).join(' · ');
   return {...x,reason,score:Math.min(dated?.age??0,180)*2+Math.min(newest?.qty||0,80)*5+(newest?.lacrado||dated?.lacrado?55:0)+Math.min(x.sold||0,20)};
  });
  const hash=x=>[...x.key].reduce((n,c)=>Math.imul(n^c.charCodeAt(0),16777619),day)>>>0;
@@ -245,6 +245,30 @@ function summarizeGestao(backup){
  }
  const list=[...rows.values()].sort((a,b)=>ideaTier(a[0])-ideaTier(b[0])||((b[1]*5+(b[2]??0)*2+b[4])-(a[1]*5+(a[2]??0)*2+a[4]))||a[0].localeCompare(b[0]));
  return {asof:stamp,from:observed,total,unmatched,rows:list.slice(0,35),omitted:Math.max(0,list.length-35)};
+}
+// Formato sem registros individuais, extraído de relatórios visíveis do Gestão.
+function summarizeGestaoAggregate(input){
+ const stamp=clean(input?.asof),iso=/^\d{4}-\d{2}-\d{2}$/;
+ const count=(v)=>Number.isSafeInteger(v)&&v>=0&&v<=100000;
+ if(input?.tipo!=='studio-gestao-agregado-v1'||!iso.test(stamp)||!Number.isFinite(Date.parse(stamp))||!Array.isArray(input.stock)||input.stock.length>80||!Array.isArray(input.monthly)||input.monthly.length<1||input.monthly.length>3)throw Error('Resumo inválido. Use o formato agregado do Gestão.');
+ const map=new Map(),get=n=>{const x=ideaModel(n);if(!x)throw Error('O resumo deve conter somente modelos de celular.');const k=normModel(n);if(!map.has(k))map.set(k,[x.model,null,null,null,null]);return map.get(k)};
+ for(const row of input.stock){
+  if(!Array.isArray(row)||row.length!==4||!count(row[1])||row[1]===0||!count(row[2])||row[2]<=45||!count(row[3])||row[3]>row[1])throw Error('Confira quantidade, maior idade e lacrados na lista >45 dias.');
+  const r=get(row[0]);r[1]=(r[1]??0)+row[1];r[2]=Math.max(r[2]??0,row[2]);r[3]=(r[3]??0)+row[3];
+ }
+ const months=[],seen=new Set();let total=0,orders=0;
+ for(const m of input.monthly){
+  if(!m||!/^\d{4}-(?:0[1-9]|1[0-2])$/.test(m.month)||m.month>stamp.slice(0,7)||seen.has(m.month)||!count(m.orders)||!Array.isArray(m.rows)||m.rows.length>12)throw Error('Confira mês, vendas e líderes do mês.');
+  seen.add(m.month);months.push([m.month,m.orders]);orders+=m.orders;
+  const modelSeen=new Set();for(const row of m.rows){
+   if(!Array.isArray(row)||row.length!==2||!count(row[1]))throw Error('Informe o modelo e a quantidade vendida entre os líderes.');
+   const key=normModel(row[0]);if(modelSeen.has(key))throw Error('Modelo repetido em um mês.');modelSeen.add(key);
+   const r=get(row[0]);r[4]=(r[4]??0)+row[1];total+=row[1];
+  }
+ }
+ months.sort((a,b)=>a[0].localeCompare(b[0]));
+ const list=[...map.values()].sort((a,b)=>ideaTier(a[0])-ideaTier(b[0])||((b[1]??0)*5+(b[2]??0)*2+(b[4]??0))-((a[1]??0)*5+(a[2]??0)*2+(a[4]??0))||a[0].localeCompare(b[0]));
+ return {asof:stamp,partial:true,from:months[0][0]+'-01',months,orders,total,unmatched:null,rows:list.slice(0,35),omitted:Math.max(0,list.length-35)};
 }
 function ideaFor(block,top,chosen){
  const pick=ideaModel(chosen);
@@ -291,6 +315,6 @@ function build(date,day,block,units){
 }
 function canRecord(p,flags){return !!p&&['checked','price','phones','noData','copyReady'].every(k=>flags[k]===true)&&p.caption.split('\n').length===5&&p.caption.split('\n').every(noInternal)&&(!p.code||![p.caption,p.speech,p.overlay].some(x=>String(x||'').toUpperCase().includes(p.code.toUpperCase())))}
 function reportStatus(r){const keys=['respostas','whatsapp','orcamentos','vendas'];if(!r||!keys.every(k=>Number.isSafeInteger(r[k])&&r[k]>=0)||typeof r.loss!=='string'||!r.loss.trim())return 'pendente';return keys.every(k=>r[k]===0)?'zerado':'registrado'}
-const api={brands,local,validModel,noInternal,unpack,pack,schedule,physical,publicPrice,inventory,days,build,canRecord,reportStatus,topics,daysISO,weekDates,batchDays,applyMode,catalogCandidates,catalogPhoto,safePhoto,rank,editorialRank,tier,ideaModel,ideasFor: suggestions,summarizeGestao,ideaFor,namedEducation,namedInteractions,interactionChoices,winningFormat,signature,batchPlan,inWindow,checkStart,checkEnd,formats,campaigns};
+const api={brands,local,validModel,noInternal,unpack,pack,schedule,physical,publicPrice,inventory,days,build,canRecord,reportStatus,topics,daysISO,weekDates,batchDays,applyMode,catalogCandidates,catalogPhoto,safePhoto,rank,editorialRank,tier,ideaModel,ideasFor: suggestions,summarizeGestao,summarizeGestaoAggregate,ideaFor,namedEducation,namedInteractions,interactionChoices,winningFormat,signature,batchPlan,inWindow,checkStart,checkEnd,formats,campaigns};
 root.StudioComercial=api;if(typeof module==='object')module.exports=api;
 })(globalThis);
