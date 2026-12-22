@@ -109,3 +109,19 @@
 .so-device:has(.so-device-photo){display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 10px;align-items:start}
 .so-device:has(.so-device-photo) .so-device-photo{grid-column:1;grid-row:1/5;width:64px;height:78px;margin:0}
 .so-device:has(.so-device-photo) :not(img){grid-column:2}
+
+/* Roteiro do dia: visão de consulta; mantém o Agora limpo. */
+#studio-operacao .so-day-link{display:block;font-weight:750;min-height:44px;color:#f3bf3e;width:max-content;max-width:100%}
+#studio-operacao .so-day-list{display:grid;gap:10px;margin:14px 0}
+#studio-operacao .so-day-card{background:#1e1d21;border:1px solid #414047;border-left:3px solid #f3bf3e;border-radius:12px;padding:13px;overflow-wrap:anywhere}
+#studio-operacao .so-day-card[data-plan-kind=principal]{border-left-color:#e6e6e6;background:#242329}
+#studio-operacao .so-day-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
+#studio-operacao .so-day-head h3{margin:3px 0 0;font-size:17px}
+#studio-operacao .so-day-head small,.so-day-scene{display:block;color:var(--muted);font-size:13px;line-height:1.45}
+#studio-operacao .so-day-card p{margin:6px 0;font-size:15px;line-height:1.45}
+#studio-operacao .so-status{color:#f3bf3e;font-size:12px;line-height:1.3;text-align:right;font-weight:750;white-space:normal;max-width:88px}
+#studio-update-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 14px;background:#151519;border-bottom:1px solid #38383e;color:#d6d6db;font-size:12px}
+#studio-update-strip button{font-size:13px;min-height:40px;padding:5px 11px;border-radius:9px;background:#252429;border:1px solid #5b5549;color:#f3bf3e;white-space:nowrap;cursor:pointer;font-weight:700}
+#studio-update-strip [role=status]{overflow-wrap:anywhere}
+#studio-update-strip button:focus-visible{outline:3px solid #f3bf3e;outline-offset:3px}
+body[data-cloud-locked=true] #studio-update-strip{display:none}

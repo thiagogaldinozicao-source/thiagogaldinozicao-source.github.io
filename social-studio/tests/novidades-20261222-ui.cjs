@@ -34,6 +34,15 @@ let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++;console.log('OK '+m)};
    ok(await h.locator('[data-novidade=radar]').count()===0,width+' Radar fora do Agora');
    ok(await h.locator('[data-novidade=oferta]').count()===0,width+' oferta fora do Agora');
    ok(await h.locator('[data-form=publish]').count()===0,width+' uma ação por vez');
+   const beforeOverview=await page.evaluate(()=>window.__qaWrites);
+   await h.locator('[data-so=day-plan]').click();
+   ok(await h.locator('.so-day-card[data-plan-kind=story]').count()===6,width+' roteiro do dia lista os seis Stories');
+   ok(await h.locator('.so-day-card[data-plan-kind=principal]').count()===2,width+' carrossel e Reel aparecem separados');
+   ok((await h.locator('.so-day-plan').innerText()).includes('iPhone 18 Pro Max')&&(await h.locator('.so-day-plan').innerText()).includes('Story 6'),width+' nomes e falas nas etapas completas');
+   ok(await page.evaluate(()=>window.__qaWrites)===beforeOverview,width+' roteiro completo apenas consulta, sem alterar progresso');
+   await h.locator('.so-day-plan [data-so=agora]').first().click();
+   ok(await h.locator('.so-action-title').innerText()==='Gravar agora',width+' voltar mantém a etapa');
+
    ok(await page.locator('#mobileNav').isHidden()&&await page.locator('#sideNav').isHidden(),width+' navegação antiga não compete com a nova');
    ok(await h.locator('[data-interact]').count()>=2,width+' Studio pergunta e oferece escolhas');await choose();ok(await h.locator('.so-interaction-tip').count()===1,width+' escolha produz cena e interação');ok((await h.locator('.so-script blockquote').innerText()).includes('Quanto vale seu usado no iPhone 18 Pro Max?')&&!(await h.locator('.so-script blockquote').innerText()).includes('PREMIUM22'),width+' fala exata da troca sem código público');
    await h.locator('[data-so=show-top3]').click();
@@ -158,6 +167,10 @@ let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++;console.log('OK '+m)};
    await page.clock.setFixedTime(new Date('2027-01-05T11:15:00Z'));await page.evaluate(()=>{window.__qaRole='editor';window.__qaPerson='Isis';setDate('2027-01-05')});await tab('agora');
    ok(await h.locator('.so-photo-link').count()===1,width+' catálogo de fotos ligado à tela da Isis');await h.locator('[data-so=quick-mode]').click();
    ok((await h.innerText()).includes('MODO RÁPIDO')&&await h.locator('.so-kicker').innerText()==='AGORA · 0/3 Stories · MODO RÁPIDO',width+' modo rápido de três stories sem cobrança');
+   await h.locator('[data-so=day-plan]').click();
+   ok(await h.locator('.so-day-card[data-plan-kind=story]').count()===3&&await h.locator('.so-day-card[data-plan-kind=principal]').count()===0,width+' visão completa respeita modo rápido');
+   await h.locator('.so-day-plan [data-so=agora]').first().click();
+
    for(let i=0;i<3;i++){await record();const checks=await h.locator('[data-form=publish] input[type=checkbox]').all();for(const b of checks)await b.check();await h.locator('[data-form=publish] button[type=submit]').click()}
    ok((await h.innerText()).includes('concluiu o roteiro'),width+' três stories publicados encerram o dia');
    ok(await page.evaluate(()=>{const d=StudioComercial.unpack(state.notes['2027-01-05'],StudioRoteiro).data;return d.quickMode&&Object.keys(d.done).length===3&&Object.values(d.done).every(x=>x.storyCount===1&&x.format==='Stories')}),width+' nenhum Reel fantasma/sem publicação de bônus');
