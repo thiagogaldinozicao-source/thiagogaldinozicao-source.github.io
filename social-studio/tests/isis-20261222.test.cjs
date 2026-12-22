@@ -1,0 +1,27 @@
+const assert=require('node:assert/strict'), M=require('../shared-20261113/comercial-model.js');
+const date='2026-12-22';
+const u=(id,brand,model,qty,since,extras={})=>({id,brand,model,qty,since,condition:'Novo lacrado',price:1000,valid:date,priceChecked:true,checkedDate:date,checkedTime:'08:15',priority:2,...extras});
+const red=u('r','Redmi','Redmi Note 17',8,'2026-11-01'), blue=u('b','Redmi','Redmi Note 17',4,'2026-11-14'), ip=u('i','iPhone','iPhone 17',1,'2026-12-21'), poco=u('p','POCO','POCO X8 Pro',2,'2026-10-20');
+const invalid=[u('tv','Redmi','TV',99,'2026-10-01'),u('old','Realme','Realme C71',99,'2026-10-01',{checkedDate:'2026-12-21'}),u('late','Xiaomi','Xiaomi 17',99,'2026-10-01',{checkedTime:'09:00'}),u('badprice','Xiaomi','Xiaomi 17',99,'2026-10-01',{price:0}),u('expired','Realme','Realme C71',99,'2026-10-01',{valid:'2026-12-21'}),u('unchecked','POCO','POCO X8',99,'2026-10-01',{priceChecked:false}),u('zero','POCO','POCO X8',0,'2026-10-01')];
+const rank=M.rank([ip,red,blue,poco,...invalid,red],date,date);
+assert.equal(rank.length,3);assert.equal(rank[0].unit.id,'r');assert.equal(rank[0].qty,12);assert.match(rank[0].reason,/12 un.*51 dias.*lacrado/);assert.equal(rank[2].unit.id,'i');assert.equal(M.rank([red],date,'2026-12-23').length,0);
+const day=M.schedule(date),batch=M.batchPlan(date,day,rank);
+assert.equal(batch.clips.length,3);assert.equal(batch.unit.id,'r');for(const c of batch.clips){assert.match(c.speech,/WhatsApp/);assert.doesNotMatch(c.speech,/PREMIUM22/);assert.doesNotMatch(c.speech,/R\$|IMEI|serial/);assert(c.speech.split(/\s+/).length<=32)}
+assert.equal(M.batchPlan('2026-12-24',M.schedule('2026-12-24'),rank),null);
+assert.equal(M.batchPlan('2026-12-25',M.schedule('2026-12-25'),rank),null);
+assert.equal(M.batchPlan('2026-12-27',M.schedule('2026-12-27'),rank),null);
+assert.equal(M.batchPlan(date,day,[]).unit,null);assert.notEqual(M.batchPlan(date,day,M.rank([{...red,price:1100}],date,date)).key,batch.key);
+const p=M.build(date,day,day.blocks[1],[red]);assert.notEqual(M.signature(p,day.blocks[1]),M.signature({...p,caption:p.caption+' test'},day.blocks[1]));
+assert.equal(M.reportStatus({whatsapp:0}),'pendente');
+const max=u('max','iPhone','iPhone 18 Pro Max',1,'2026-12-22'),used=u('used','iPhone','iPhone 14 Pro Max',1,'2026-12-22',{condition:'Seminovo'});
+const ed=M.editorialRank(M.rank([red,blue,ip,poco,max,used],date,date));assert.equal(ed[0].unit.id,'max');assert.equal(ed[1].unit.id,'used');assert.equal(ed[2].unit.id,'r');assert.equal(M.editorialRank(M.rank([{...max,priceChecked:false},red],date,date))[0].unit.id,'r');
+assert.equal(M.schedule(date).blocks.filter(b=>b.format==='Reel').length,1);assert.equal(M.schedule(date).blocks.filter(b=>b.format==='Carrossel').length,1);
+assert.equal(M.schedule('2026-12-23').blocks.filter(b=>b.format==='Reel').length,1);assert(M.schedule('2026-12-24').noOffer);assert(M.schedule('2026-12-24').blocks.find(b=>b.id==='principal').person.includes('Thiago'));
+assert(M.interactionChoices(date,day,day.blocks[0]).length>=2);
+assert.equal(M.winningFormat([{date,format:'Reel',report:{whatsapp:99}}]),null);
+assert.equal(M.winningFormat([{date,format:'Reel',report:{whatsapp:2,respostas:2,orcamentos:1,vendas:1,loss:'Não se aplica'}}]).format,'Reel');
+assert(M.interactionChoices(date,day,day.blocks[0],{date,time:'08:10'}).some(x=>x.id==='countdown'));
+assert(!M.interactionChoices(date,day,day.blocks[0],{date,time:'12:10'}).some(x=>x.id==='countdown'));
+assert.equal(M.schedule('2026-12-21').format,'Carrossel');
+assert.equal(M.inventory([{stock:{invalid:true}}, {stock:[null]}],date).length,0);
+console.log('Ranking, lote, frequência, prioridade editorial, interação e resultado: 43 verificações OK');

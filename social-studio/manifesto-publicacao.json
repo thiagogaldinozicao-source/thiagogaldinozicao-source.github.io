@@ -6,8 +6,8 @@
   },
   {
     "arquivo": "REVISAO-2026-12-22.md",
-    "bytes": 6695,
-    "sha256": "00e5f4b727ebdba4f927ce8c0fee637c1cce227924092489b254b0a305b04259"
+    "bytes": 11271,
+    "sha256": "3677c20140a7419207cb78a2482c45c1ace787138df7df957a634763014742a4"
   },
   {
     "arquivo": "analytics.css",
@@ -41,8 +41,8 @@
   },
   {
     "arquivo": "index.html",
-    "bytes": 163867,
-    "sha256": "eddeb7a13fcae89c48c3cf0e1a79b8412101846a3946ac1de996d5905b72816f"
+    "bytes": 163885,
+    "sha256": "a1227e0f04e20acb0e89307c077a37630e42c25d54e52b631a397d53df0084cd"
   },
   {
     "arquivo": "shared-20261113/analytics.css",
@@ -81,8 +81,8 @@
   },
   {
     "arquivo": "shared-20261113/cloud-runtime.js",
-    "bytes": 16145,
-    "sha256": "1a9985ac565037dee6c59cd0d55b5921038613032a48a8df21a0319a7ee123e0"
+    "bytes": 16416,
+    "sha256": "54ae71c76e96e7d74e2698d19df23cff6fe6fed1d5dbd7631440f22855358c88"
   },
   {
     "arquivo": "shared-20261113/cloud.css",
@@ -91,18 +91,18 @@
   },
   {
     "arquivo": "shared-20261113/comercial-model.js",
-    "bytes": 11878,
-    "sha256": "c5431d8a6f4d2ea188de93768dfb9b515146481f13ef28786a9d0e450e6ca419"
+    "bytes": 18410,
+    "sha256": "37c04baf92575d8c57ff68ad25926e6b608ca540f1bb2edb2569440332f89468"
   },
   {
     "arquivo": "shared-20261113/comercial-studio.js",
-    "bytes": 27665,
-    "sha256": "268b0dd3617a3bac320b070559dc0fb9a613208622bcad56f7ccccf959a7d69f"
+    "bytes": 40784,
+    "sha256": "0e02f1bb656423b8b671564347db6884c23bb9e06acd2d3e6936ce2a66305c1c"
   },
   {
     "arquivo": "shared-20261113/comercial.css",
-    "bytes": 2829,
-    "sha256": "38c30cad3ae88597ae31a43aba39a7c1a3d71bae31ba9b7aabc7598220cea697"
+    "bytes": 8326,
+    "sha256": "db2ecc09273ecd02890f3e6bf72c193c77231ce7a49e46eb692efd8a924def78"
   },
   {
     "arquivo": "shared-20261113/core.js",
@@ -201,8 +201,8 @@
   },
   {
     "arquivo": "shared-20261113/novidades-radar.js",
-    "bytes": 15796,
-    "sha256": "a926417824fc5ef4bc0ac6f6bb79a487ef42622cd19b162736bb1f0351bc35f1"
+    "bytes": 15921,
+    "sha256": "e2e2428f7c50353384170afcee509546027fa17a353cf656356098074befb593"
   },
   {
     "arquivo": "shared-20261113/operacao-20261114.js",
@@ -270,14 +270,19 @@
     "sha256": "47497a196ae6e1444ba70512233e0b99bcf3150ef8b78a7a21603e037d1ff3a1"
   },
   {
+    "arquivo": "tests/isis-20261222.test.cjs",
+    "bytes": 3712,
+    "sha256": "2584d4caed8ec918128bd893b101ef108212c0c48e974629c064b430e57428b7"
+  },
+  {
     "arquivo": "tests/novidades-20261222-core.cjs",
     "bytes": 4870,
     "sha256": "e236116b7e3f2ea68ecdaf28c1b252b9502cf45b314da7ed47193e0f52563abc"
   },
   {
     "arquivo": "tests/novidades-20261222-ui.cjs",
-    "bytes": 10963,
-    "sha256": "285fb36122713769af510b4412575629e8d082b36972b6034529760e4e2663c7"
+    "bytes": 15907,
+    "sha256": "311a79d4609814fef151d80146331d5f8f481d6d0a02748ef74c03d5037cf09a"
   },
   {
     "arquivo": "tests/novidades-concorrentes.test.cjs",

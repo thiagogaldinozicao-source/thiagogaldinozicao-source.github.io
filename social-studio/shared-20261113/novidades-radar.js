@@ -136,5 +136,6 @@ function bind(el,ctx,api){
 }
 const plugin={id:'radar',label:'Radar viral',render,bind};
 root.StudioNovidades?.register(plugin);
+root.StudioRadarDaily={selected(v,date){const r=read(v,date);return r.items.find(x=>x.verified&&x.url===r.selected)||null}};
 if(typeof module==='object')module.exports={brands,formats,sourceURL,safeHook,viewCount,normalize,read,add,importMuse,order,script,musePrompt,plugin};
 })(globalThis);

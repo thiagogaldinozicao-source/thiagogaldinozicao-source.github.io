@@ -5,7 +5,7 @@ const dirty=/[\r\n]|\b(?:observa[cç][aã]o interna|nota interna|conferir|a conf
 const models={iPhone:/^iphone\s+\d{1,2}[a-z]?(?:\s+(?:pro|max|plus|mini|air|se))*$/i,Xiaomi:/^(?:xiaomi\s+)?(?:mi\s+)?(?:\d{1,2}[a-z]?(?:\s+(?:ultra|pro|max|lite|t|5g|4g))*|mix\s+(?:fold|flip)\s*\d{0,2})$/i,Redmi:/^(?:xiaomi\s+)?redmi\s+(?:(?:note|k|a)\s*)?\d{1,2}[a-z]?(?:\s+(?:pro\+?|plus|max|turbo|5g|4g))*$/i,POCO:/^(?:xiaomi\s+)?poco\s+[cfmx]\s*\d{1,2}[a-z]?(?:\s+(?:ultra|pro|max|plus|5g|4g))*$/i,Realme:/^realme\s+(?:(?:note|narzo|gt|c)\s*)?\d{1,2}[a-z]?(?:\s+(?:ultra|pro\+?|plus|max|lite|5g|4g|turbo))*$/i};
 const campaigns={iPhone:['Qual iPhone vale a diferença?','Compare uma tarefa do dia com o aparelho atual.'],Xiaomi:['Qual Xiaomi combina com seu uso?','Demonstre leitura, digitação ou câmera nas mesmas condições.'],Redmi:['Qual Redmi resolve o básico pra você?','Mostre leitura e mensagens usando dados fictícios.'],POCO:['POCO é só pra quem joga?','Compare duas tarefas reais, sem prometer desempenho.'],Realme:['Qual Realme faz sentido como presente?','Demonstre o uso com as mesmas tarefas, sem prometer recursos.']};
 const formats={'Carrossel':'Capa com pergunta → dor → comparação lado a lado → condição e garantia ou troca só se confirmadas → código.',
-'Reel':'18–30 s · 0–2 s: gancho · 2–12 s: prova visual · 12–23 s: para quem vale e para quem não vale · feche com o código.',
+'Reel':'7–15 s · gancho → uma prova ou dica visual → código do dia. Reaproveite nos Stories.',
 'Stories':'6 frames · enquete → aparelho conferido → demonstração → objeção → CTA único → lembrete do mesmo código.',
 'Vídeo':'Gancho curto → cena humana → agradecimento → código, sem prometer expediente.',
 'Reel reaproveitado':'Reveja o Reel escolhido → retire valores e condições antigas → reaproveite a prova visual → código do plantão.',
@@ -38,13 +38,15 @@ const frameSets=[['1','enquete'],['2–3','demonstração e prova'],['4–5','ob
 function schedule(date,strong=true,slot){
  const dow=new Date(date+'T12:00:00Z').getUTCDay(), f=fixed[date], e=editorial[date];
  const base=f||[dow===0?'Reel reaproveitado':dow===1||dow===4?'Carrossel':strong&&(dow===2||dow===6)?'Reel':'Stories','Escolha pelo uso',code('CELULAR',date),brands[(Number(date.slice(-2))-1)%5]];
- const [format,baseTheme,key,brand]=base, theme=e?.theme||baseTheme;
+ const [plannedFormat,baseTheme,key,brand]=base, theme=e?.theme||baseTheme;
+ const format=date<'2026-12-22'||plannedFormat==='Natal'||dow===0||(plannedFormat==='Carrossel'&&!!f)?plannedFormat:'Reel';
  const special=format==='Natal'||dow===0;
  const prompts=e?.prompts||['Enquete: '+theme,campaigns[brand][1],'Responda uma objeção sobre '+theme.toLowerCase()+'.','Resuma '+theme.toLowerCase()+' e repita o código.'];
  const story=(id,time,title,person,i)=>({id,time,title,person,format:'Stories',key,frame:frameSets[i],prompt:prompts[i]});
  const blocks=special?[{id:'principal',time:dow===0?'12:00':'11:00',title:theme,person:dow===0?'Sabrina · plantão online até 18h':'Publicação pré-programada · opcional',format,key}]:[
  story('enquete','09:00',prompts[0],'Isis',0),
- {...story('principal',['10:00','11:00','18:00'].includes(slot)?slot:'11:00',theme,'Isis (Karina se combinado)',1),format,storyTime:'11:00'},
+ {...story('principal',['10:00','11:00','18:00'].includes(slot)?slot:'11:00',theme,(date==='2026-12-24'||date==='2026-12-31')?'Isis + Thiago (combine antes); Karina apoia':'Isis (Karina se combinado)',1),format,storyTime:'11:00'},
+ ...(date>='2026-12-22'&&format==='Carrossel'?[{id:'reel',time:'11:00',title:'Reel curto do dia · '+theme,person:'Isis',format:'Reel',key,frame:['2–3','reaproveitar o Reel nos Stories'],prompt:'Use um dos clipes do lote. Adapte o código do dia.'}]:[]),
  story('prova','14:00',date==='2026-12-24'?'Bastidor da equipe: cuidado na demonstração':theme+' · prova e objeção','Isis ou Karina',2),
  story('fecho','16:00',date==='2026-12-24'?'Agradecimento da equipe':theme+' · lembrete','Isis',3)];
  return {format,theme,key,brand,dow,special,blocks,noOffer:!!e?.human,unitCount:e?.count||1};
@@ -53,11 +55,72 @@ const checkStart='08:00',checkEnd='08:45';
 function inWindow(time){return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)&&time>=checkStart&&time<=checkEnd}
 function physical(unit,date){return !!unit&&validModel(unit.brand,unit.model)&&unit.qty>0&&unit.checkedDate===date&&inWindow(unit.checkedTime)}
 function publicPrice(unit,date){return physical(unit,date)&&Number.isFinite(unit.price)&&unit.price>0&&unit.valid>=date&&unit.priceChecked?unit.price:null}
-function inventory(data,date){const latest=new Map();for(const d of data)for(const x of d.stock||[])if(x.added<=date&&validModel(x.brand,x.model))latest.set(x.id,x);return [...latest.values()].filter(x=>x.qty>0).sort((a,b)=>Number(physical(b,date))-Number(physical(a,date))||b.priority-a.priority||a.since.localeCompare(b.since)||a.model.localeCompare(b.model))}
+function inventory(data,date){const latest=new Map();for(const d of data||[])for(const x of (Array.isArray(d?.stock)?d.stock:[]))if(x&&typeof x.id==='string'&&x.added<=date&&validModel(x.brand,x.model))latest.set(x.id,x);return [...latest.values()].filter(x=>x.qty>0).sort((a,b)=>Number(physical(b,date))-Number(physical(a,date))||(Number(b.priority)||0)-(Number(a.priority)||0)||String(a.since||'').localeCompare(String(b.since||''))||String(a.model).localeCompare(String(b.model)))}
 function days(since,date){return Math.max(0,Math.floor((Date.parse(date)-Date.parse(since))/86400000))}
+// Ranking de giro: só unidades do dia com preço fisicamente confirmado e válido.
+function rank(stock,date,today=local().date){
+ if(date!==today)return [];
+ const groups=new Map(), seen=new Set();
+ const norm=x=>String(x).trim().toLowerCase().replace(/\s+/g,' ').replace(/^xiaomi (redmi|poco) /,'$1 ');
+ for(const u of stock||[]){
+  if(!u?.id||seen.has(u.id)||!physical(u,date)||publicPrice(u,date)===null||u.priceChecked!==true||!/^\d{4}-\d{2}-\d{2}$/.test(u.valid||'')||!Number.isFinite(Date.parse(u.valid))||!Number.isSafeInteger(u.qty)||u.qty<1||!/^\d{4}-\d{2}-\d{2}$/.test(u.since||'')||!Number.isFinite(Date.parse(u.since))||u.since>date)continue;
+  seen.add(u.id);const key=norm(u.model),g=groups.get(key)||{key,units:[],qty:0};
+  g.units.push(u);g.qty+=u.qty;groups.set(key,g);
+ }
+ const family=u=>['Xiaomi','Redmi','POCO'].includes(u.brand);
+ const unitScore=u=>Math.min(days(u.since,date),180)*2+Math.min(u.qty,50)*4+(u.condition==='Novo lacrado'?45:0)+(family(u)?22:0);
+ return [...groups.values()].map(g=>{
+  g.units.sort((a,b)=>unitScore(b)-unitScore(a)||String(a.id).localeCompare(String(b.id)));
+  const unit=g.units[0],age=days(unit.since,date);
+  return {...g,unit,age,score:Math.min(age,180)*2+Math.min(g.qty,80)*5+(unit.condition==='Novo lacrado'?55:0)+(family(unit)?25:0)+Math.min(3,Number(unit.priority)||0),
+   reason:g.qty+' un. · '+age+' dias · '+(unit.condition==='Novo lacrado'?'lacrado':String(unit.condition||'condição não informada').toLowerCase())};
+ }).sort((a,b)=>b.score-a.score||a.key.localeCompare(b.key));
+}
+function signature(p,block){const src=JSON.stringify([block?.id,p?.mode,p?.caption,p?.speech,p?.units?.map(u=>[u.id,u.qty,u.price,u.valid,u.checkedDate,u.checkedTime,u.condition])]);let h=2166136261;for(let i=0;i<src.length;i++)h=Math.imul(h^src.charCodeAt(i),16777619);return (h>>>0).toString(36)}
+function batchPlan(date,day,ranked){
+ if(day.special||day.noOffer||!day.key)return null;
+ const u=ranked[0]?.unit||null,n=u?.model||'um celular',code=day.key,cta='Me chama no WhatsApp.'
+ const base=u?'Mesma unidade conferida, na bancada, vídeo vertical.':'Sem mostrar estoque ou preço: bancada e celular de demonstração, sem dados pessoais.';
+ return {key:signature({mode:u?'produto':'educativo',caption:code,units:u?[u]:[]},{id:'lote'}),unit:u,base,code,clips:[
+  {title:'Gancho de uso',interaction:'Enquete: câmera ou bateria?',scene:'Mostre a mão segurando o celular; corte para o rosto.',speech:'O que você mais usa no celular? Antes de escolher, vem conversar com a gente. '+cta},
+  {title:'Demonstração',interaction:'Votação: qual critério você escolheria?',scene:u?'Mostre uma tarefa simples neste '+n+', sem dados pessoais.':'Mostre como comparar leitura ou digitação, sem citar modelo à venda.',speech:'Olha essa tarefa do dia a dia. Quer testar o que combina com você? '+cta},
+  {title:'Objeção + convite',interaction:'Caixinha: o que falta saber antes de trocar?',scene:'Mesmo cenário, rosto em close e celular desfocado.',speech:'Não precisa escolher só pelo preço. A gente te ajuda a comparar seu uso. '+cta}
+ ]};
+}
+function tier(u){
+ const m=String(u.model||'').trim().toLowerCase().replace(/\s+/g,' ');
+ if(u.brand==='iPhone'&&m==='iphone 18 pro max')return 0;
+ if(u.brand==='iPhone'&&u.condition==='Seminovo'&&/^iphone (?:14 pro max|15 pro(?: max)?)$/.test(m))return 1;
+ if(u.brand==='iPhone'&&u.condition==='Seminovo'&&/^iphone (?:11|12|13|14|15)(?:\s|$)/.test(m))return 2;
+ return 3;
+}
+function editorialRank(ranked){
+ // A prioridade comercial do dono vem primeiro; quantidade, idade e lacrado decidem dentro dela.
+ return ranked.map(g=>{const best=g.units.slice().sort((a,b)=>tier(a)-tier(b))[0];return best===g.unit?g:{...g,unit:best,age:days(best.since,best.checkedDate),reason:g.qty+' un. · '+days(best.since,best.checkedDate)+' dias · '+(best.condition==='Novo lacrado'?'lacrado':best.condition.toLowerCase())}}).sort((a,b)=>tier(a.unit)-tier(b.unit)||b.score-a.score||a.key.localeCompare(b.key));
+}
+const interactions=[
+ {id:'poll',label:'Enquete',prompt:'Você prefere câmera ou bateria?',scene:'Use enquete com duas opções: câmera / bateria.'},
+ {id:'question',label:'Caixinha',prompt:'Qual dúvida você tem antes de trocar de celular?',scene:'Coloque uma caixinha de perguntas e convide a responder.'},
+ {id:'choice',label:'Qual você escolheria?',prompt:'Você escolheria pelo conforto ou pelo seu uso?',scene:'Mostre dois critérios, não invente dois aparelhos.'},
+ {id:'quiz',label:'Quiz',prompt:'O que vale conferir antes de escolher: seu uso ou só a cor?',scene:'Quiz: seu uso / só a cor. Resposta: seu uso.'},
+ {id:'behind',label:'Bastidor + votação',prompt:'Quer ver como preparamos o celular? Caixa ou demonstração?',scene:'Mostre a bancada e faça a votação, sem dados pessoais.'}
+];
+function interactionChoices(date,day,block,now=local()){
+ if(day.special&&day.format==='Natal')return [];
+ if(day.noOffer)return [interactions[4],interactions[1]];
+ const offset=(Number(date.slice(-2))+['enquete','principal','reel','prova','fecho'].indexOf(block.id)+5)%4;
+ const opts=[interactions[offset],interactions[(offset+1)%4],interactions[(offset+2)%4]];
+ const principal=day.blocks.find(b=>b.id==='principal');
+ if(block.id==='enquete'&&now.date===date&&principal?.time>now.time)opts[2]={id:'countdown',label:'Contagem regressiva',prompt:'Quer receber um lembrete do nosso próximo vídeo?',scene:'Confirme com a equipe o horário '+principal.time+' e só então use o adesivo de contagem regressiva. Se mudar, escolha enquete.'};
+ return opts;
+}
+function winningFormat(rows){
+ return rows.filter(x=>x?.format&&reportStatus(x.report)==='registrado'&&x.report.whatsapp>0)
+  .sort((a,b)=>b.report.vendas-a.report.vendas||b.report.orcamentos-a.report.orcamentos||b.report.whatsapp-a.report.whatsapp||b.date.localeCompare(a.date))[0]||null;
+}
 function build(date,day,block,units){
  const list=(Array.isArray(units)?units:[units]).filter(u=>physical(u,date));
- const products=block.id==='principal'&&!day.special&&!day.noOffer&&list.length>=day.unitCount?list.slice(0,day.unitCount):[];
+ const products=['principal','reel'].includes(block.id)&&!day.special&&!day.noOffer&&list.length>=day.unitCount?list.slice(0,day.unitCount):[];
  const one=products.length===1?products[0]:null, price=publicPrice(one,date), mode=products.length?'produto':'educativo', topic=block.title;
  const cta=day.key?'Mande '+day.key+' no WhatsApp da Zicão Store.':'Feliz Natal da equipe Zicão Store!';
  const campaign=campaigns[day.brand], name=products.map(u=>u.model).join(' / ');
@@ -69,12 +132,12 @@ function build(date,day,block,units){
  const speech=day.format==='Natal'?'Feliz Natal! Obrigada por acompanhar a Zicão Store.':day.noOffer?'Hoje a equipe veio mostrar um pedaço da nossa véspera. Obrigada por fazer parte dela! '+cta:name?'Olha como a mesma tarefa fica '+(products.length===1?'nesse celular: ':'nessas opções: ')+name+'. '+cta:intro+' '+(day.unitCount===3?'Compara leitura, câmera e conforto de uso. ':'')+cta;
  const how=day.special?(formats[block.format]||''):
  'Stories '+(block.storyTime?'às '+block.storyTime+' · ':'')+'frames '+block.frame[0]+': '+block.frame[1]+'. '+(block.prompt||'')+
- (block.id==='principal'&&block.format!=='Stories'?' Peça principal: '+formats[block.format]:'')+
+ (['principal','reel'].includes(block.id)&&block.format!=='Stories'?' Peça principal: '+formats[block.format]:'')+
  (day.unitCount===3&&block.id==='principal'&&!products.length?' Sem três celulares conferidos: faça o Reel educativo de três critérios, sem citar estoque ou preço.':'');
  return {mode,caption,speech,overlay:name||topic,code:day.key,guidance:how,units:products};
 }
 function canRecord(p,flags){return !!p&&['checked','price','phones','noData','copyReady'].every(k=>flags[k]===true)&&p.caption.split('\n').length===5&&p.caption.split('\n').every(noInternal)&&(!p.code||p.caption.split(p.code).length===2)}
 function reportStatus(r){const keys=['respostas','whatsapp','orcamentos','vendas'];if(!r||!keys.every(k=>Number.isSafeInteger(r[k])&&r[k]>=0)||typeof r.loss!=='string'||!r.loss.trim())return 'pendente';return keys.every(k=>r[k]===0)?'zerado':'registrado'}
-const api={brands,local,validModel,noInternal,unpack,pack,schedule,physical,publicPrice,inventory,days,build,canRecord,reportStatus,inWindow,checkStart,checkEnd,formats,campaigns};
+const api={brands,local,validModel,noInternal,unpack,pack,schedule,physical,publicPrice,inventory,days,build,canRecord,reportStatus,rank,editorialRank,tier,interactionChoices,winningFormat,signature,batchPlan,inWindow,checkStart,checkEnd,formats,campaigns};
 root.StudioComercial=api;if(typeof module==='object')module.exports=api;
 })(globalThis);
