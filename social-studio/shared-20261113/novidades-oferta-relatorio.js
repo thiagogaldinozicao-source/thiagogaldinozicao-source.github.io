@@ -5,7 +5,7 @@ const escDefault=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const priceFormat=p=>p.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 function principal(c,M){
  const b=c.day.blocks.find(x=>x.id==='principal');
- return b?M.build(c.date,c.day,b,c.units||[]):null;
+ return b?M.build(c.date,c.day,b,c.principalUnits||c.units||[]):null;
 }
 function signature(p,date,M){
  if(p?.mode!=='produto'||p.units?.length!==1)return '';
