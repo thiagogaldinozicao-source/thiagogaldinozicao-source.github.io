@@ -61,15 +61,15 @@ function field(name,label,type='text',val='',opt=''){return '<label class="so-fi
 function select(name,label,values,v){return '<label class="so-field">'+E(label)+'<select name="'+name+'">'+opts(values,v)+'</select></label>'}
 function check(name,label,v=false,disabled=false){return '<label class="so-check"><input type="checkbox" name="'+name+'" '+(v?'checked ':'')+(disabled?'disabled':'')+'> '+E(label)+'</label>'}
 function button(name,label,extra=''){return '<button type="button" class="btn '+extra+'" data-so="'+name+'">'+E(label)+'</button>'}
-function context(){
- const date=activeDate,d=entry(date),day=M.applyMode(M.schedule(date,d.strong!==false,d.slot,d.plan),d),done=d.done||{},block=day.blocks.find(x=>!done[x.id]),stock=inv(date);
+function context(previewBlock=null){
+ const date=activeDate,d=entry(date),day=M.applyMode(M.schedule(date,d.strong!==false,d.slot,d.plan),d),done=d.done||{},block=previewBlock||day.blocks.find(x=>!done[x.id]),stock=inv(date);
  if(d.campaign&&M.brands.includes(d.campaign))day.brand=d.campaign;
  const ranked=M.editorialRank(M.rank(stock,date,M.local().date)), pinned=!!d.campaign;
  // Preserva pauta, horário e código. A marca escolhida vale após as prioridades editoriais mais recentes.
  const pool=pinned&&day.unitCount!==3?ranked.filter(x=>M.tier(x.unit)<3||x.unit.brand===day.brand):ranked;
  const suggestions=M.ideasFor({date,stock,catalog:ideaCatalog(),catalogDate:ideaStamp(),confirmed:ranked,insights:latestInsights(date)});
  const named=date>='2026-12-22'&&!day.special&&!day.noOffer;
- const idea=named?M.ideaFor(block,suggestions.top,d.deviceIdea?.[block?.id]):null;
+ const idea=named?M.ideaFor(block,suggestions.top,d.deviceIdea?.[block?.id]|| (previewBlock?done[block?.id]?.model:null)):null;
  const pick=(b)=>M.ideaFor(b,suggestions.top,d.deviceIdea?.[b?.id]);
  const principal=day.blocks.find(b=>b.id==='principal');
  const principalIdea=named?pick(principal):null;
@@ -156,6 +156,32 @@ function shortSpeech(c){
  if(block.id==='fecho')return 'Ficou com dúvida sobre seu próximo celular? A gente ajuda.'+end;
  return 'Vamos escolher pelo seu uso, sem adivinhar. Quer comparar?'+end;
 }
+// Veja o dia todo sem marcar gravação, mudar aparelho ou publicar.
+function storyFrames(c){
+ const n=c.block.storyCount||0;if(!n)return [];
+ const model=c.p.units.length?c.p.units.map(u=>u.model).join(' / '):c.idea?.model||'o tema do dia';
+ const parts=c.interaction||c.choices[0]||null;
+ const first={title:c.block.id==='enquete'?'Gancho falado':c.block.id==='principal'?'Demonstração ou foto':'Reaproveitar e conversar',speech:shortSpeech(c),scene:quickScene(c)};
+ if(c.block.format!=='Stories')first.speech='Reaproveite um trecho ou foto de '+model+'. '+shortSpeech(c);
+ const second={title:'Interação',speech:parts?.prompt||'O que você quer saber antes de escolher?',scene:(parts?.scene||'Use uma enquete ou caixinha sem preço não confirmado.')};
+ return n===1?[first]:[first,second,...Array.from({length:Math.max(0,n-2)},()=>({title:'Bônus',speech:'Quer conversar sobre '+model+'?',scene:'Reaproveite material do dia, sem anunciar condição ou preço antigo.'}))];
+}
+function dayOverview(c){
+ if(c.date<'2026-12-21')return '<div class="so-box"><h2>Roteiro histórico</h2><p>O histórico permanece em Resultados.</p>'+button('agora','Voltar ao Agora','primary')+'</div>';
+ if(person()==='Thuane'||c.day.off)return '<div class="so-box"><h2>Sem gravação obrigatória</h2>'+button('agora','Voltar ao Agora','primary')+'</div>';
+ let story=0,items=[];
+ for(const b of c.day.blocks){
+  let x=context(b);
+  // Em blocos ainda não escolhidos, mostre a primeira interação como sugestão, sem persistir nada.
+  if(!x.interaction&&x.choices.length)x={...x,interaction:x.choices[0]};
+  const status=c.done[b.id]?'Publicado':x.recorded?'Material pronto':b.id===c.block?.id?'Próxima etapa':'A fazer';
+  const name=x.p.units.length?x.p.units.map(u=>u.model).join(' / '):x.idea?.model||b.title;
+  const base=(label,speech,scene,kind,desc='')=>'<article class="so-day-card" data-plan-kind="'+E(kind)+'"><div class="so-day-head"><div><small>'+E(b.time)+' · '+E(b.person)+'</small><h3>'+E(label)+'</h3></div><span class="so-status">'+E(status)+'</span></div><strong>'+E(name)+'</strong><p>'+E(speech)+'</p><small class="so-day-scene">'+E(scene)+'</small>'+ (desc?'<small class="so-day-scene">'+E(desc)+'</small>':'')+'</article>';
+  if(b.format!=='Stories')items.push(base(b.format,shortSpeech(x),quickScene(x),'principal',b.format==='Carrossel'?'Separe as imagens, peça revisão se necessário.':'Roteiro previsto, publique manualmente.'));
+  for(const f of storyFrames(x)){story++;items.push(base('Story '+story+' · '+f.title,f.speech,f.scene,'story','Roteiro sugerido: ajuste se necessário.'))}
+ }
+ return '<section class="so-box so-day-plan"><div class="so-kicker">ROTEIRO DO DIA · '+E(c.date.split('-').reverse().join('/'))+'</div><h2>Seu dia, de ponta a ponta</h2><p>'+E(story)+' Stories'+(c.day.blocks.some(b=>b.format==='Reel')?' · 1 Reel':'')+(c.day.blocks.some(b=>b.format==='Carrossel')?' · 1 carrossel':'')+'. Grave em lote se preferir. A pauta pode mudar com sua escolha no Agora.</p>'+button('agora','Voltar à próxima etapa','primary')+'<div class="so-day-list">'+items.join('')+'</div><p class="so-hint">Somente consulta. Os cartões publicados mostram a pauta prevista, não reconstituem o texto efetivamente postado. Nenhum preço ou estoque não confirmado.</p>'+button('agora','Voltar ao Agora','ghost')+'</section>';
+}
 function agora(c){
  const {date,d,day,done,block,p}=c, count=day.blocks.filter(x=>done[x.id]).length;
  const stories=day.blocks.filter(x=>done[x.id]).reduce((n,b)=>n+(done[b.id]?.storyCount??b.storyCount??0),0);
@@ -163,12 +189,13 @@ function agora(c){
  if(person()==='Thuane')return h+'<h2>Sem tarefas atribuídas no momento</h2><p>A rotina ativa é de Isis, Karina, Thiago e Karen. Seu histórico segue preservado.</p></div>';
  if(day.off)return h+'<h2>Dia livre</h2><p>Sem gravação, postagem ou fechamento obrigatório.</p></div>';
  if(date<'2026-12-21')return h+'<h2>Registro histórico</h2><p>Seu histórico continua intacto.</p>'+button('archive','Ver resultados antigos')+'</div>';
- if(!block)return h+'<h2>Você concluiu o roteiro!</h2><p>Agora registre as conversas do dia. Sem cobrança por extras.</p>'+button('fechar','Fechar o dia','primary')+(!day.special&&!day.quick&&!d.bonus&&date===M.local().date?button('bonus','Se tiver tempo · mais 2 Stories','ghost'):'')+'</div>'+repeatSuggestion(c);
+ if(!block)return h+'<h2>Você concluiu o roteiro!</h2><p>Agora registre as conversas do dia. Sem cobrança por extras.</p>'+button('fechar','Fechar o dia','primary')+button('day-plan','Ver roteiro de hoje','ghost')+(!day.special&&!day.quick&&!d.bonus&&date===M.local().date?button('bonus','Se tiver tempo · mais 2 Stories','ghost'):'')+'</div>'+repeatSuggestion(c);
  const current=date===M.local().date,ready=readyDate(date);
  const photo=M.catalogPhoto(p.units[0]||c.unit,catalogRows());
  const product=p.units.length?p.units.map(u=>u.model).join(' · '):c.idea?c.idea.model+' · ideia para gravar':(!day.special&&!day.noOffer&&day.unitCount===1&&c.unit?c.unit.model+' · foco do dia (sem oferta neste bloco)':'Conteúdo educativo, sem oferta');
  const title=c.recorded?'Publicar agora':day.quick||block.id==='fecho'||block.id==='bonus'?'Reaproveitar agora':block.format==='Carrossel'?'Preparar agora':'Gravar agora';
  h+='<div class="so-focus-meta">'+E(block.time)+' · '+E(block.person)+' · '+E(block.format==='Stories'&&block.storyCount?block.storyCount+(block.storyCount===1?' Story':' Stories'):block.format+(block.storyCount?' + '+block.storyCount+' Stories':''))+'</div><h2 class="so-action-title" tabindex="-1">'+title+'</h2>'+(block.id==='principal'||day.noOffer||day.special?'<h3>'+E(block.title)+'</h3>':'')+'<div class="so-device">'+(photo&&!day.special&&!day.noOffer?'<img class="so-device-photo" alt="Foto publicada no catálogo" src="'+E(photo)+'" loading="lazy" referrerpolicy="no-referrer">':'')+'<strong>'+E(product)+'</strong><span>'+E(day.key?'Controle interno: '+day.key:'Sem código comercial')+'</span><a class="so-photo-link" href="https://thiagogaldinozicao-source.github.io/catalogo/" target="_blank" rel="noopener noreferrer">Ver fotos no catálogo ↗</a>'+(day.special||day.noOffer||!c.idea?'':'<button type="button" class="so-top-link" data-so="show-top3">Trocar celular · Top 3</button>')+'</div>';
+ h+='<button type="button" data-so="day-plan" class="so-quick-link so-day-link">▤ Ver roteiro '+(current?'de hoje':'desta data')+'</button>';
  if(!current)h+='<p class="mini">Prévia de outra data. Marcação desativada.</p>';
  if(day.special)h+='<p class="mini">Opcional; sem venda forçada nem cobrança à equipe.</p>';
  if(!day.special&&!day.quick&&current&&!c.recorded)h+='<button class="so-quick-link" type="button" data-so="quick-mode">Hoje estou sem tempo · 3 Stories</button>';
@@ -179,7 +206,7 @@ function agora(c){
   }else{
    const i=c.interaction;
    h+='<div class="so-script"><span>'+((day.quick||['fecho','bonus','prova'].includes(block.id))?'TEXTO PRONTO':'FALA CURTA')+'</span><blockquote>'+E(shortSpeech(c))+'</blockquote><span>CENA</span><p>'+E(quickScene(c))+'</p>'+
-   (i?'<div class="so-interaction-tip"><b>'+E(i.label)+'</b><small>'+E(i.scene)+'</small></div>':'')+'</div>'+
+   (i?'<div class="so-interaction-tip"><b>'+E(i.label)+'</b><small>'+E(i.scene)+'</small>'+(block.storyCount>1?'<small>Story 2: use essa interação na foto ou no trecho reaproveitado.</small>':'')+'</div>':'')+'</div>'+
    '<button data-so="record" class="btn primary so-main-action" type="button" '+(!current||!ready?'disabled':'')+'>Feito · material pronto</button><p class="so-hint">Isso só registra a gravação. Depois você confere e publica.</p>'+
    (i?button('change-interaction','Trocar interação','ghost'):'');
    h+='<details class="so-sub"><summary>Roteiro completo e legenda</summary><p>'+E(p.guidance)+'</p><p>'+E(p.speech)+'</p><pre aria-label="Prévia da legenda">'+E(p.caption)+'</pre></details>';
@@ -296,13 +323,14 @@ function draw(){
  if((managers.includes(section)||section==='gestao')&&!manager()||section==='estoque'&&!stockAccess())section='agora';
  const tabs=visibleTabs(), manage=managers.includes(section)||section==='gestao';
  document.body.dataset.studioArea=section;
- host.innerHTML='<div class="so-layout">'+(!horizonWritable(c.date)?'<div class="so-box so-catalog" role="status">Calendário jan–fev em prévia. Ative a sincronização após a revisão das regras do Firebase. Nenhuma alteração será salva nesta data.</div>':'')+'<nav class="so-tabs" aria-label="Áreas do Social Studio">'+tabs.map(([id,label])=>button(id,label,(section===id||id==='gestao'&&manage)?'on':'')).join('')+'</nav>'+
- (section==='agora'?agora(c):section==='lote'?batch(c):section==='estoque'?stock(c):section==='fechar'?(manager()?closing(c)+repeatSuggestion(c)+moduleHtml('relatorio',c):quickClose(c)):section==='semana'?week(c):section==='gestao'?management(c):section==='gestao-dados'?management(c)+gestaoData(c):section==='ideias'?management(c)+ideas():section==='relatorio'?management(c)+moduleHtml(section,c):management(c)+moduleHtml(section,c))+'</div>';refreshGates();mountModules(c);
+ host.innerHTML='<div class="so-layout">'+(!horizonWritable(c.date)?'<div class="so-box so-catalog" role="status">Calendário jan–fev em prévia. Ative a sincronização após a revisão das regras do Firebase. Nenhuma alteração será salva nesta data.</div>':'')+'<nav class="so-tabs" aria-label="Áreas do Social Studio">'+tabs.map(([id,label])=>button(id,label,(section===id||id==='agora'&&section==='day-plan'||id==='gestao'&&manage)?'on':'')).join('')+'</nav>'+
+ (section==='agora'?agora(c):section==='day-plan'?dayOverview(c):section==='lote'?batch(c):section==='estoque'?stock(c):section==='fechar'?(manager()?closing(c)+repeatSuggestion(c)+moduleHtml('relatorio',c):quickClose(c)):section==='semana'?week(c):section==='gestao'?management(c):section==='gestao-dados'?management(c)+gestaoData(c):section==='ideias'?management(c)+ideas():section==='relatorio'?management(c)+moduleHtml(section,c):management(c)+moduleHtml(section,c))+'</div>';refreshGates();mountModules(c);
 }
 host.addEventListener('click',async event=>{
  const b=event.target.closest('button');if(!b||b.closest('[data-novidade]'))return;
  try{
  const c=context(),action=b.dataset.so;
+ if(action==='day-plan'){section='day-plan';draw();host.scrollIntoView({block:'start'});return}
  if(visibleTabs().some(([id])=>id===action)||manager()&&managers.includes(action)){section=action;draw();return}
  if(b.dataset.device){
   if(!c.idea||c.recorded||!c.block||c.date!==M.local().date||!readyDate(c.date)||!M.ideaModel(b.dataset.device))throw Error('Escolha o aparelho no bloco de hoje antes de gravar.');
