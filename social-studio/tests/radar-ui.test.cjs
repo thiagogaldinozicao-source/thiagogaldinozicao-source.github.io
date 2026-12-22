@@ -48,7 +48,7 @@ let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++;console.log('OK '+m)};
  await page.locator('[data-radar-action=choose][data-i="1"]').click();
  ok(await page.getByText('Roteiro adaptado · POCO',{exact:true}).isVisible(),width+' roteiro após escolha');
  await page.getByText('Copiar roteiro',{exact:true}).click();
- ok(await page.evaluate(()=>events.copy.includes('PREMIUM22')&&events.copy.includes('Teste de leitura')),width+' roteiro adaptado usa contexto e referência');
+ ok(await page.evaluate(()=>!events.copy.includes('PREMIUM22')&&events.copy.includes('Teste de leitura')),width+' roteiro adaptado usa contexto e referência');
  ok(await page.evaluate(()=>events.parentSubmit===0),width+' não intercepta formulário comercial anterior');
  ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+' sem overflow horizontal');
  await page.evaluate(()=>window.day='2026-12-21');await page.evaluate(()=>draw());

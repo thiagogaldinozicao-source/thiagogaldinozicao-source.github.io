@@ -92,3 +92,20 @@
 #studio-operacao .so-interaction-tip{padding:9px 12px;background:#28272a;border-radius:10px;margin-bottom:8px;font-size:14px}
 #studio-operacao .so-interaction-tip p{font-size:14px;margin:3px 0}
 #studio-operacao .so-interaction-tip small{display:block;color:var(--muted)}
+.studio-isis-view .app{display:block}
+.studio-isis-view .side{display:none}
+.studio-isis-view .main{max-width:940px}
+.studio-isis-view .datebar[hidden]{display:none!important}
+.so-date-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0}
+.so-date-controls input{min-height:44px;background:#202024;color:#fff;font-size:16px;border:1px solid #555;border-radius:10px;padding:6px 8px}
+.so-photo-link{display:inline-block;color:#f3bf3e;font-size:14px;min-height:34px;padding:5px 0}
+.so-quick-link{background:none!important;border:0;color:#efca70;text-decoration:underline;font-size:14px;padding:5px 0;min-height:36px;text-align:left}
+.so-device-photo{width:72px;height:88px;object-fit:cover;border-radius:9px;align-self:flex-start;margin-bottom:6px;border:1px solid #777}
+.so-catalog-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px;margin:10px 0}
+.so-catalog-choice{display:flex;gap:10px;align-items:center;min-height:76px;padding:7px;text-align:left;border-radius:10px;border:1px solid var(--line);background:#242429;color:var(--txt)}
+.so-catalog-choice img,.so-no-photo{width:64px;height:72px;object-fit:cover;border-radius:7px;background:#343439;font-size:12px;display:grid;place-items:center;color:var(--muted);flex-shrink:0}
+.so-catalog-choice small{display:block;color:var(--muted);font-size:13px}
+.so-top-link{background:none;border:0;color:#efca70;text-decoration:underline;text-align:left;min-height:30px;padding:0;font-size:14px}
+.so-device:has(.so-device-photo){display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 10px;align-items:start}
+.so-device:has(.so-device-photo) .so-device-photo{grid-column:1;grid-row:1/5;width:64px;height:78px;margin:0}
+.so-device:has(.so-device-photo) :not(img){grid-column:2}

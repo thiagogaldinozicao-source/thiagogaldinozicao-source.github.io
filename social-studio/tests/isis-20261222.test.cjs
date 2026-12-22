@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'), M=require('../shared-20261113/comercial-model.js');
+let checks=0;const a=require('node:assert/strict');const assert=new Proxy(a,{apply(t,x,args){checks++;return Reflect.apply(t,x,args)},get(t,k){const v=Reflect.get(t,k);return typeof v==='function'?(...args)=>{checks++;return v(...args)}:v}}), M=require('../shared-20261113/comercial-model.js');
 const date='2026-12-22';
 const u=(id,brand,model,qty,since,extras={})=>({id,brand,model,qty,since,condition:'Novo lacrado',price:1000,valid:date,priceChecked:true,checkedDate:date,checkedTime:'08:15',priority:2,...extras});
 const red=u('r','Redmi','Redmi Note 17',8,'2026-11-01'), blue=u('b','Redmi','Redmi Note 17',4,'2026-11-14'), ip=u('i','iPhone','iPhone 17',1,'2026-12-21'), poco=u('p','POCO','POCO X8 Pro',2,'2026-10-20');
@@ -17,11 +17,21 @@ const max=u('max','iPhone','iPhone 18 Pro Max',1,'2026-12-22'),used=u('used','iP
 const ed=M.editorialRank(M.rank([red,blue,ip,poco,max,used],date,date));assert.equal(ed[0].unit.id,'max');assert.equal(ed[1].unit.id,'used');assert.equal(ed[2].unit.id,'r');assert.equal(M.editorialRank(M.rank([{...max,priceChecked:false},red],date,date))[0].unit.id,'r');
 assert.equal(M.schedule(date).blocks.filter(b=>b.format==='Reel').length,1);assert.equal(M.schedule(date).blocks.filter(b=>b.format==='Carrossel').length,1);
 assert.equal(M.schedule('2026-12-23').blocks.filter(b=>b.format==='Reel').length,1);assert(M.schedule('2026-12-24').noOffer);assert(M.schedule('2026-12-24').blocks.find(b=>b.id==='principal').person.includes('Thiago'));
-assert(M.interactionChoices(date,day,day.blocks[0]).length>=2);
+assert(M.interactionChoices(date,day,day.blocks[0])[0].prompt==='Quanto vale seu usado no 18 Pro Max?');
 assert.equal(M.winningFormat([{date,format:'Reel',report:{whatsapp:99}}]),null);
 assert.equal(M.winningFormat([{date,format:'Reel',report:{whatsapp:2,respostas:2,orcamentos:1,vendas:1,loss:'Não se aplica'}}]).format,'Reel');
 assert(M.interactionChoices(date,day,day.blocks[0],{date,time:'08:10'}).some(x=>x.id==='countdown'));
 assert(!M.interactionChoices(date,day,day.blocks[0],{date,time:'12:10'}).some(x=>x.id==='countdown'));
 assert.equal(M.schedule('2026-12-21').format,'Carrossel');
 assert.equal(M.inventory([{stock:{invalid:true}}, {stock:[null]}],date).length,0);
-console.log('Ranking, lote, frequência, prioridade editorial, interação e resultado: 43 verificações OK');
+assert.equal(M.daysISO('2027-01-01','2027-02-28').length,59);
+for(const d of ['2027-01-04','2027-02-22']){const week=M.weekDates(d).map(x=>M.schedule(x));assert.equal(week.filter(x=>x.blocks.some(b=>b.format==='Reel')).length,5);assert.equal(week.filter(x=>x.format==='Carrossel').length,1);assert(week.every(x=>x.blocks.every(b=>b.time<='16:00')))}
+assert.equal(M.schedule('2027-01-01').off,true);assert.equal(M.schedule('2027-02-28').off,true);
+assert.notEqual(M.schedule('2027-01-04').key,M.schedule('2027-02-04').key);assert.equal(M.schedule('2027-01-04',true,'12:00',{topic:'Troca e orçamento'}).theme,'Troca e orçamento');
+assert.equal(M.applyMode(M.schedule('2027-01-04'),{quickMode:true}).blocks.reduce((n,b)=>n+b.storyCount,0),3);
+assert.equal(M.applyMode(M.schedule('2027-01-04'),{bonus:true}).blocks.reduce((n,b)=>n+b.storyCount,0),8);
+const cat=M.catalogCandidates([{tipo:'iPhone',modelo:'iPhone 18 Pro Max',cap:'256GB',cor:'Azul',cond:'novo',preco:1000,q:7,f:'p/foto.jpg',i:'privado'},{tipo:'Android',modelo:'TV',f:'p/tv.jpg'},{tipo:'iPhone',modelo:'iPad',f:'p/tablet.jpg'},{tipo:'iPhone',modelo:'iPhone 17',cap:'128GB',cor:'Azul',cond:'semi',f:'https://evil.example/x.jpg'}]);assert.equal(cat.length,2);assert.equal(cat[0].model,'iPhone 18 Pro Max');assert.equal(cat[0].photo,'https://thiagogaldinozicao-source.github.io/catalogo/p/foto.jpg');assert(!Object.hasOwn(cat[0],'preco')&&!Object.hasOwn(cat[0],'q')&&!Object.hasOwn(cat[0],'i'));assert.equal(cat[1].photo,null);
+assert.equal(M.catalogPhoto({brand:'iPhone',model:'iPhone 18 Pro Max',mem:256,color:'Azul',condition:'Novo lacrado'},cat),cat[0].photo);
+assert(!M.build(date,day,day.blocks[1],[red]).caption.includes(day.key));
+assert(!M.canRecord({...p,caption:p.caption+' '+p.code},{checked:true,price:true,phones:true,noData:true,copyReady:true}));
+console.log('Modelo de execução, calendário, estoque, CTA e segurança: '+checks+' verificações OK');

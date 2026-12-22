@@ -14,7 +14,7 @@ check(C.canPublish(c),'sem ativação, não interfere na tarefa normal');
 c.d.creative={v:1,kind:'carousel',topic:'uso',seconds:18,active:true};
 check(!C.canPublish(c),'rascunho ativo sem aprovação impede principal');
 check(C.content(c).mode==='educativo'&&C.content(c).units.length===0&&!C.content(c).caption.includes('R$'),'conteúdo educativo não inventa preço nem unidade');
-check(C.content(c).caption.split('\n').length===5&&C.content(c).caption.match(/PREMIUM22/g).length===1,'legenda de 5 linhas e CTA único');
+check(C.content(c).caption.split('\n').length===5&&!C.content(c).caption.includes('PREMIUM22')&&C.content(c).caption.includes('WhatsApp'),'legenda de 5 linhas e CTA único');
 check(C.packageFor(c,c.d.creative).slides.length===5,'carrossel tem 5 imagens');
 let fp=C.signature(c,c.d.creative);
 Object.assign(c.d.creative,{approved:fp,reviewed:fp});

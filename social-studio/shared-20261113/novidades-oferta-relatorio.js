@@ -27,7 +27,7 @@ function decorate(c,p,M){
 }
 function offerRender(c,api){
  const M=root.StudioComercial,E=api.esc||escDefault,p=principal(c,M),s=signature(p,c.date,M),ok=authorized(c,p,M),u=p?.units?.length===1?p.units[0]:null;
- const current=c.date===api.local().date&&!c.done.principal,owner=api.role()==='owner';
+ const current=c.date===api.local().date&&!c.done.principal,owner=api.role()==='owner'&&(!api.person||api.person()==='Thiago');
  const price=u?M.publicPrice(u,c.date):null;
  const approved=(ok&&current)||(!current&&ok&&!!c.done.principal);
  let h='<div class="so-box"><h3>Estrutura de oferta · ' + E(c.day.key||'sem código')+'</h3><p class="mini">Guia interno da peça principal. Nunca crie promoção automática.</p>';
@@ -42,7 +42,7 @@ function offerRender(c,api){
 function offerBind(el,c,api){
  const f=el.querySelector('[data-nov-offer]');if(!f)return;
  f.addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();try{
-  if(api.role()!=='owner'||!api.ready()||api.local().date!==c.date||api.entry(c.date).done?.principal)throw Error('A decisão só pode ser alterada por Thiago hoje, antes da peça principal.');
+  if(api.role()!=='owner'||api.person&&api.person()!=='Thiago'||!api.ready()||api.local().date!==c.date||api.entry(c.date).done?.principal)throw Error('A decisão só pode ser alterada por Thiago hoje, antes da peça principal.');
   const data=new FormData(f),gift=String(data.get('gift')||''),sig=signature(principal(c,root.StudioComercial),c.date,root.StudioComercial);
   if(gift&&(!sig||!gifts.includes(gift)||!data.has('approved')))throw Error('Confirme o brinde e o aparelho primeiro.');
   api.update(c.date,{offer:gift?{signature:sig,gift,approved:true,at:Date.now()}:null});api.toast('Decisão registrada. Confira a sincronização.');api.redraw();

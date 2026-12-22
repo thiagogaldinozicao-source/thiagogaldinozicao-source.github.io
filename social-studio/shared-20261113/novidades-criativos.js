@@ -2,7 +2,7 @@
  * Sem postagem, voz sintética, imagens de aparelho inventadas ou integração externa. */
 (function(root){
 'use strict';
-const REV='creative-20261222-1', FORMAT={Reel:'reel','Reel reaproveitado':'reel',Carrossel:'carousel'};
+const REV='creative-20261222-interno', FORMAT={Reel:'reel','Reel reaproveitado':'reel',Carrossel:'carousel'};
 const DUR=[4,8,12,18,24,30];
 const TOPICS={
  uso:{
@@ -24,7 +24,7 @@ const TOPICS={
    short:'Pense nas tarefas e no conforto de uso da pessoa.'
  }
 };
-const CHECKS=['O roteiro e as imagens são educativos, sem anúncio de estoque ou especificação não conferida.','Não há preço, desconto, bônus ou promessa sem autorização.','São materiais próprios/autorizados; nenhum IMEI, serial, documento ou dado de cliente.','Conferi toda a narração ou cada slide e a legenda completa.','A chamada usa somente o código do dia, no WhatsApp da loja.'];
+const CHECKS=['O roteiro e as imagens são educativos, sem anúncio de estoque ou especificação não conferida.','Não há preço, desconto, bônus ou promessa sem autorização.','São materiais próprios/autorizados; nenhum IMEI, serial, documento ou dado de cliente.','Conferi toda a narração ou cada slide e a legenda completa.','A chamada usa somente o controle interno do dia, no WhatsApp da loja.'];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const available=c=>!!(c&&c.date>='2026-12-21'&&c.day&&!c.day.special&&!c.day.noOffer&&c.day.key&&FORMAT[c.day.format]);
 const primary=c=>c.block?.id==='principal';
@@ -46,10 +46,10 @@ function script(x){
  return {speech,scene};
 }
 function packageFor(c,x){
- const t=TOPICS[x.topic],cta='Mande '+code(c)+' no WhatsApp da Zicão Store.';
+ const t=TOPICS[x.topic],cta='Quer avaliar seu usado? Chame a Zicão Store no WhatsApp.';
  const caption=[t.title,'Pra quem está pesquisando '+(['iPhone','Xiaomi','Redmi','POCO','Realme'].includes(c.day.brand)?c.day.brand:'um celular')+' com calma.',t.short,'Conversa com nossa equipe em Itaú de Minas e região.',cta].join('\n');
  const {speech,scene}=script(x);
- return {title:t.title,caption,speech,scene,slides:t.slides.map((title,i)=>({title,detail:i===4?'Mande '+code(c)+' no WhatsApp.':i===0?'A escolha começa pelo seu dia.':i===1?'Comece com uma pergunta.':i===2?'Compare nas mesmas condições.':'Decida quando faz sentido.'})),code:code(c)};
+ return {title:t.title,caption,speech,scene,slides:t.slides.map((title,i)=>({title,detail:i===4?'Chame a Zicão Store no WhatsApp.':i===0?'A escolha começa pelo seu dia.':i===1?'Comece com uma pergunta.':i===2?'Compare nas mesmas condições.':'Decida quando faz sentido.'})),code:code(c)};
 }
 const approved=(c,x)=>!!(x&&x.reviewed===signature(c,x)&&x.approved===signature(c,x));
 function canPublish(c){
@@ -71,7 +71,7 @@ function render(c){
  const isActive=!!x?.active,ready=approved(c,x),p=x?packageFor(c,x):null;
  h+='<p class="mini">'+esc(c.date.split('-').reverse().join('/'))+' · '+esc(c.day.theme)+' · '+esc(code(c))+'</p>';
  if(c.d?.creative?.active&&!x)h+='<p class="so-bad">O criativo anterior não segue a programação atual e não será utilizado. Desative-o ou salve um novo rascunho antes de reaproveitar.</p>'+(!completed(c)?button('discard','Desativar criativo antigo'):'');
- if(c.p?.mode==='produto'||c.units?.length||isActive)h+='<p class="so-bad">O rascunho é educativo. Se você ativá-lo, substitui a peça principal de oferta por conteúdo sem preço ou unidade anunciada, sem mudar o horário e o código. O estoque conferido e a prioridade de giro continuam no cadastro.</p>';
+ if(c.p?.mode==='produto'||c.units?.length||isActive)h+='<p class="so-bad">O rascunho é educativo. Se você ativá-lo, substitui a peça principal de oferta por conteúdo sem preço ou unidade anunciada, sem mudar o horário e o controle interno. O estoque conferido e a prioridade de giro continuam no cadastro.</p>';
  if(completed(c))return h+'<p>Peça principal já registrada. O rascunho permanece preservado.</p>'+(p?'<pre class="so-caption">'+esc(p.caption)+'</pre>':'')+'</section>';
  h+='<form data-cr-form><div class="so-grid"><label class="so-field">Tema da peça educativa<select name="topic">'+Object.entries(TOPICS).map(([id,t])=>option(id,t.label,id===(x?.topic||'uso'))).join('')+'</select></label>';
  if(kind==='reel')h+='<label class="so-field">Duração do Reel<select name="seconds">'+DUR.map(n=>option(n,n+' segundos',n===(x?.seconds||18))).join('')+'</select></label>';
@@ -111,7 +111,7 @@ function paint(im,item,i,n,kind,c){
  g.fillStyle='#f8d132';g.fillRect(85,y+25,135,9);y+=125;
  g.fillStyle='#eee';g.font='500 52px system-ui,sans-serif';
  for(const line of wrap(g,item.detail??'Dica da equipe Zicão Store.',910)){g.fillText(line,85,y);y+=68;}
- g.fillStyle='#f8d132';g.font='700 41px system-ui,sans-serif';const footer=i===n-1?'WHATSAPP  ·  '+code(c):'ITAÚ DE MINAS  ·  MG';
+ g.fillStyle='#f8d132';g.font='700 41px system-ui,sans-serif';const footer=i===n-1?'FALE COM A ZICÃO STORE':'ITAÚ DE MINAS  ·  MG';
  g.fillText(footer,85,H-125);return canvas;
 }
 function bind(el,c,api){
@@ -130,15 +130,15 @@ function bind(el,c,api){
   for(const b of form.querySelectorAll('button,input,select'))b.disabled=!canEdit();
   form.addEventListener('submit',e=>{e.preventDefault();try{const ctx=fresh(),old=clean(ctx),topic=form.elements.topic.value,seconds=kind==='reel'?Number(form.elements.seconds.value):18;if(!TOPICS[topic]||!DUR.includes(seconds))throw Error('Escolha um tema e duração válidos.');const next={v:1,kind,topic,seconds,active:old?.active===true};if(old&&signature(ctx,old)===signature(ctx,next)){api.toast('Rascunho sem alteração.');return}update(next);api.toast('Rascunho salvo sem aprovação. Confira a nova prévia.')}catch(error){message(error)}});
  }
- if(review){if(api.role()!=='owner'){review.querySelectorAll('input').forEach(i=>i.disabled=true);review.querySelector('.mini').textContent='Thiago deve entrar com a conta de administrador para conferir a prévia e aprovar.';}
- review.addEventListener('change',guardReview);review.addEventListener('submit',e=>{e.preventDefault();try{const [ctx,d]=getDraft();if(api.role()!=='owner'||reviewHash!==signature(ctx,d)||!CHECKS.every((_,i)=>review.elements['check'+i].checked))throw Error('Thiago precisa abrir a prévia e marcar todos os itens.');update({...d,reviewed:reviewHash,approved:reviewHash});api.toast('Versão aprovada. Confira a sincronização.')}catch(error){message(error)}});}
+ if(review){if(api.role()!=='owner'||api.person&&api.person()!=='Thiago'){review.querySelectorAll('input').forEach(i=>i.disabled=true);review.querySelector('.mini').textContent='Thiago deve entrar com a conta de administrador para conferir a prévia e aprovar.';}
+ review.addEventListener('change',guardReview);review.addEventListener('submit',e=>{e.preventDefault();try{const [ctx,d]=getDraft();if(api.role()!=='owner'||api.person&&api.person()!=='Thiago'||reviewHash!==signature(ctx,d)||!CHECKS.every((_,i)=>review.elements['check'+i].checked))throw Error('Thiago precisa abrir a prévia e marcar todos os itens.');update({...d,reviewed:reviewHash,approved:reviewHash});api.toast('Versão aprovada. Confira a sincronização.')}catch(error){message(error)}});}
  const section=el.querySelector('.cr-panel')||el;
  section.addEventListener('click',async e=>{
   const b=e.target.closest('button[data-cr]');if(!b)return;const action=b.dataset.cr;
   try{
    if(action==='discard'){const ctx=fresh(),old=ctx.d?.creative;if(old?.active!==true)throw Error('O criativo já está desativado.');update({...old,active:false,reviewed:null,approved:null});api.toast('Criativo antigo desativado. Calendário normal preservado.');return}
    if(action==='activate'){const [ctx,d]=getDraft();const next={v:1,kind:d.kind,topic:d.topic,seconds:d.seconds,active:!d.active};update(next);api.toast(next.active?'Rascunho selecionado. Abra a prévia para aprovar.':'Retirado do bloco principal.');return}
-   if(action==='revoke'){const [ctx,d]=getDraft();if(api.role()!=='owner')throw Error('Somente Thiago reabre a revisão.');update({...d,approved:null,reviewed:null});return}
+   if(action==='revoke'){const [ctx,d]=getDraft();if(api.role()!=='owner'||api.person&&api.person()!=='Thiago')throw Error('Somente Thiago reabre a revisão.');update({...d,approved:null,reviewed:null});return}
    if(action==='copy'||action==='copy-speech'){const [ctx,d]=getDraft();if(!approved(ctx,d))throw Error('A revisão precisa ser aprovada antes de copiar.');const p=packageFor(ctx,d);api.copy(action==='copy-speech'?p.speech:p.caption);return}
    if(action==='preview'){
     const [ctx,d]=getDraft();const p=packageFor(ctx,d),items=kind==='reel'?p.scene:p.slides,host=section.querySelector('[data-cr-previews]');
@@ -154,7 +154,7 @@ function bind(el,c,api){
    }
    if(action==='download'){
     const [ctx,d]=getDraft();if(!approved(ctx,d)||reviewHash!==signature(ctx,d))throw Error('Abra a prévia aprovada antes de baixar.');const i=Number(b.dataset.index),cv=canvases[i];if(!cv)throw Error('Prévia não carregada.');
-    cv.toBlob(blob=>{if(!blob){api.toast('Falha ao gerar PNG.');return;}try{const [nc,nd]=getDraft();if(!approved(nc,nd))throw Error('A aprovação mudou. Gere uma nova prévia.');const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='zicao-'+code(ctx)+'-'+(i+1)+'.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);}catch(error){message(error)}},'image/png');
+    cv.toBlob(blob=>{if(!blob){api.toast('Falha ao gerar PNG.');return;}try{const [nc,nd]=getDraft();if(!approved(nc,nd))throw Error('A aprovação mudou. Gere uma nova prévia.');const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='zicao-'+ctx.date+'-'+(i+1)+'.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);}catch(error){message(error)}},'image/png');
    }
   }catch(e){message(e)}
  });

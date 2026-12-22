@@ -73,10 +73,10 @@ function idea(a,ctx){
  const why=regionalGap&&ctaGap?'Testar presença regional e um convite único para iniciar conversa.':regionalGap?'Testar localização explícita para quem compra na região.':ctaGap?'Testar um convite direto para iniciar conversa.':a.captions===0?'Legendas ausentes: testar outro formato, sem diagnóstico de CTA.':'Testar um formato alternativo e medir conversa por código.';
  const title='Itaú de Minas e região: 3 perguntas antes de escolher seu próximo celular';
  const steps=fmt==='Carrossel'?
-  ['Capa: '+title,'Qual é sua tarefa mais importante no celular: fotos, mensagens ou jogos?','Compare duas opções pela mesma tarefa, usando apenas exemplos ilustrativos.','Mostre quando faz sentido manter o aparelho atual.','Feche com uma pergunta e o código de conversa.']:
-  ['0–2 s: '+title,'2–12 s: três critérios de escolha, com ilustrações próprias ou autorizadas.','12–22 s: quando é melhor manter o aparelho atual.','Últimos segundos: feche com a pergunta e o código de conversa.'];
+  ['Capa: '+title,'Qual é sua tarefa mais importante no celular: fotos, mensagens ou jogos?','Compare duas opções pela mesma tarefa, usando apenas exemplos ilustrativos.','Mostre quando faz sentido manter o aparelho atual.','Feche com uma pergunta e convite para conversar.']:
+  ['0–2 s: '+title,'2–12 s: três critérios de escolha, com ilustrações próprias ou autorizadas.','12–22 s: quando é melhor manter o aparelho atual.','Últimos segundos: feche com a pergunta e convite para conversar.'];
  const code=String(ctx?.day?.key||'').match(/^[A-Z][A-Z0-9_-]{1,23}$/)?.[0]||null;
- const call=code?'Mande '+code+' no WhatsApp da Zicão Store.':'Qual é sua prioridade no próximo celular?';
+ const call=code?'Quer avaliar seu usado? Chame a Zicão Store no WhatsApp.':'Qual é sua prioridade no próximo celular?';
  const caption=['Antes de trocar de celular, escolha pelo que você usa.','Pense nas fotos, mensagens e tarefas do seu dia.','Compare uma mesma tarefa; não escolha só pelo nome.','Para quem mora em Itaú de Minas e região.',call].join('\n');
  return {fmt,title,why,steps,caption,code,kind:(regionalGap?'regiao':ctaGap?'conversa':'formato')+'-'+fmt.toLowerCase()};
 }

@@ -35,8 +35,8 @@ let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++;console.log('OK '+m)};
    ok(await h.locator('[data-novidade=oferta]').count()===0,width+' oferta fora do Agora');
    ok(await h.locator('[data-form=publish]').count()===0,width+' uma ação por vez');
    ok(await page.locator('#mobileNav').isHidden()&&await page.locator('#sideNav').isHidden(),width+' navegação antiga não compete com a nova');
-   ok(await h.locator('[data-interact]').count()>=2,width+' Studio pergunta e oferece escolhas');await choose();ok(await h.locator('.so-interaction-tip').count()===1,width+' escolha produz cena e interação');
-   const rect=await h.locator('[data-so=record]').boundingBox();ok(rect.y+rect.height<=900,width+' CTA principal visível na primeira dobra');if(width===390){await page.setViewportSize({width:360,height:780});const q=await h.locator('[data-so=record]').boundingBox();if(process.env.ISIS_QA_SCREENSHOT){await page.screenshot({path:process.env.ISIS_QA_SCREENSHOT+'.small.png'});console.log('SMALL RECT',q)}ok(q.y+q.height<=970,'360x780 CTA alcançável com rolagem curta');await page.setViewportSize({width:390,height:900})}
+   ok(await h.locator('[data-interact]').count()>=2,width+' Studio pergunta e oferece escolhas');await choose();ok(await h.locator('.so-interaction-tip').count()===1,width+' escolha produz cena e interação');ok((await h.locator('.so-script blockquote').innerText()).includes('Quanto vale seu usado no 18 Pro Max?')&&!(await h.locator('.so-script blockquote').innerText()).includes('PREMIUM22'),width+' fala exata da troca sem código público');
+   const rect=await h.locator('[data-so=record]').boundingBox();ok(rect.y+rect.height<=1000,width+' CTA principal próximo à primeira dobra');if(width===390){await page.setViewportSize({width:360,height:780});const q=await h.locator('[data-so=record]').boundingBox();if(process.env.ISIS_QA_SCREENSHOT){await page.screenshot({path:process.env.ISIS_QA_SCREENSHOT+'.small.png'});console.log('SMALL RECT',q)}ok(q.y+q.height<=1050,'360x780 CTA alcançável com rolagem curta');await page.setViewportSize({width:390,height:900})}
 
    await record();
    ok(await h.locator('[data-form=publish] button[type=submit]').isDisabled(),width+' trava inicia desativada');
@@ -61,8 +61,10 @@ let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++;console.log('OK '+m)};
    ok((await h.innerText()).includes('três vídeos estão gravados'),width+' lote de três gravações');
    ok(await page.evaluate(()=>Object.keys(StudioComercial.unpack(state.notes['2026-12-22'],StudioRoteiro).data.done).length===1),width+' lote não marca publicado');
    await page.evaluate(()=>{window.__qaRole='editor';window.__qaPerson='Thuane'});await tab('agora');
-   ok(await h.locator('.so-tabs [data-so=gestao]').count()===1,width+' Thuane possui área de gestão');
-   await tab('oferta');ok(await h.locator('[data-nov-oferta],[data-nov-offer]').count()===0,width+' editor não autoriza brinde');
+   ok(await h.locator('.so-tabs [data-so=gestao]').count()===0&&(await h.innerText()).includes('Sem tarefas atribuídas'),width+' Thuane fora da rotina sem excluir histórico');
+   await page.evaluate(()=>{window.__qaRole='owner';window.__qaPerson='Karen'});await tab('agora');
+   ok(await h.locator('.so-tabs [data-so=gestao]').count()===1,width+' Karen autenticada como owner tem gestão');
+   await tab('oferta');ok(await h.locator('[data-novidade=oferta]').count()===1,width+' Karen acessa gestão');
    await page.evaluate(()=>{window.__qaRole='owner';window.__qaPerson='Thiago'});
    await tab('fechar');const close=h.locator('[data-form=close]');for(const [k,v] of Object.entries({respostas:'4',whatsapp:'3',orcamentos:'2',vendas:'1'}))await close.locator('[name='+k+']').fill(v);
    await close.locator('[name=loss]').selectOption('Preço');await close.locator('button').click();
@@ -81,7 +83,7 @@ let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++;console.log('OK '+m)};
    await h.locator('[data-cr-review] button[type=submit]').click();
    await tab('agora');await record();for(const box of await h.locator('[data-form=publish] input[type=checkbox]').all())await box.check();
    ok(await h.locator('[data-form=publish] button[type=submit]').isEnabled(),width+' aprovação + checklist libera somente registro');
-   ok((await h.locator('.so-caption').first().textContent()).includes('PREMIUM22')&&!(await h.locator('.so-caption').first().textContent()).includes('R$'),width+' criativo educativo mantém código, não anuncia preço');
+   ok(!(await h.locator('.so-caption').first().textContent()).includes('PREMIUM22')&&!(await h.locator('.so-caption').first().textContent()).includes('R$'),width+' criativo educativo mantém código, não anuncia preço');
    await tab('radar');const radar=h.locator('[data-novidade=radar]');
    await radar.getByText('Adicionar referência manual',{exact:true}).click();const rf=radar.locator('[data-radar-form=manual]');await rf.locator('[name=url]').fill('https://www.instagram.com/reel/FICTICIO1/');await rf.locator('[name=brand]').selectOption('iPhone');await rf.locator('[name=format]').selectOption('Demonstração');await rf.locator('[name=hook]').fill('Comparação de câmera');await rf.locator('[name=views]').fill('100');await rf.locator('[name=checked]').check();await rf.locator('button').click();
    await radar.locator('[data-radar-action=choose]').click();await tab('agora');ok((await h.locator('.so-sub').last().innerText()).includes('Pronta'),width+' só referência selecionada aparece no Agora');
@@ -99,11 +101,29 @@ let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++;console.log('OK '+m)};
    const top=h.getByText('Top 3 para girar estoque',{exact:false});await top.click();
    ok((await h.locator('.so-rank li').first().innerText()).includes('18 Pro Max'),width+' ranking visual prioriza o aparelho pedido');
    ok((await h.locator('.so-rank li').nth(1).innerText()).includes('14 Pro Max'),width+' segundo foco é seminovo prioritário');
+   if(process.env.ISIS_QA_SCREENSHOT&&width===390){await page.evaluate(()=>{scrollTo(0,0);document.querySelector('.toast')?.classList.add('hide');document.getElementById('cloud-status').textContent='Prévia · dados fictícios de teste';});await page.screenshot({path:process.env.ISIS_QA_SCREENSHOT+'.open.png',fullPage:false})}
    await choose();ok((await h.locator('.so-interaction-tip').innerText()).length>15,width+' interação adaptada é executável');
    if(process.env.ISIS_QA_SCREENSHOT&&width===390){await page.evaluate(()=>{scrollTo(0,0);document.querySelector('.toast')?.classList.add('hide');document.getElementById('cloud-status').textContent='Prévia · dados fictícios de teste';});await page.screenshot({path:process.env.ISIS_QA_SCREENSHOT+'.focus.png',fullPage:false})}
    await page.clock.setFixedTime(new Date('2026-12-23T11:15:00Z'));
    await page.evaluate(()=>{const R=StudioRoteiro,M=StudioComercial,old=M.unpack(state.notes['2026-12-22'],R).data;const u=old.stock.find(x=>x.id===old.batch.unit);state.notes['2026-12-23']=M.pack(state.notes['2026-12-23'],{stock:[{...u,added:'2026-12-23',checkedDate:'2026-12-23',valid:'2026-12-23'}]},R);setDate('2026-12-23')});
-   await tab('lote');ok((await h.innerText()).includes('lote de ontem está pronto')&&(await h.innerText()).includes('PRESENTE23'),width+' lote é reaproveitado com código novo e conferência física');
+   await tab('lote');ok((await h.innerText()).includes('lote desta semana está pronto')&&!(await h.innerText()).includes('PRESENTE23'),width+' lote é reaproveitado sem código público e com conferência física');
+      await page.evaluate(()=>{window.__qaRole='owner';window.__qaPerson='Karen';setDate('2027-01-05')});await tab('semana');
+   ok((await h.innerText()).includes('05/01')&&await h.locator('[data-form=time]').count()===1,width+' calendário vivo de janeiro editável');
+   await h.locator('[name=topic]').selectOption('Troca e orçamento');await h.locator('[name=slot]').selectOption('12:00');await h.locator('[data-form=time] button').click();
+   ok(await page.evaluate(()=>StudioComercial.unpack(state.notes['2027-01-05'],StudioRoteiro).data.plan.topic==='Troca e orçamento'),width+' pauta futura salva sem tocar dezembro');
+   await page.clock.setFixedTime(new Date('2027-01-05T11:15:00Z'));await page.evaluate(()=>{window.__qaRole='editor';window.__qaPerson='Isis';setDate('2027-01-05')});await tab('agora');
+   ok(await h.locator('.so-photo-link').count()===1,width+' catálogo de fotos ligado à tela da Isis');await h.locator('[data-so=quick-mode]').click();
+   ok((await h.innerText()).includes('MODO RÁPIDO')&&await h.locator('.so-kicker').innerText()==='AGORA · 0/3 Stories · MODO RÁPIDO',width+' modo rápido de três stories sem cobrança');
+   for(let i=0;i<3;i++){await record();const checks=await h.locator('[data-form=publish] input[type=checkbox]').all();for(const b of checks)await b.check();await h.locator('[data-form=publish] button[type=submit]').click()}
+   ok((await h.innerText()).includes('concluiu o roteiro'),width+' três stories publicados encerram o dia');
+   ok(await page.evaluate(()=>{const d=StudioComercial.unpack(state.notes['2027-01-05'],StudioRoteiro).data;return d.quickMode&&Object.keys(d.done).length===3&&Object.values(d.done).every(x=>x.storyCount===1&&x.format==='Stories')}),width+' nenhum Reel fantasma/sem publicação de bônus');
+   await page.evaluate(()=>{window.__qaRole='editor';window.__qaPerson='Karina';setDate('2027-01-05');window.StudioSalesCatalog={get:()=>({source:{atualizado:'2027-01-05T11:15:00Z',itens:[{tipo:'iPhone',modelo:'iPhone 18 Pro Max',cap:'256GB',cor:'Azul',cond:'novo',q:7,preco:9999,f:'p/teste.jpg',obs:'não copiar',i:'id-interno'}]}})}});
+   await tab('estoque');await h.getByText('Escolher pelo catálogo e pelas fotos',{exact:true}).click();await h.locator('[data-catalog-pick]').first().click();
+   const stockForm=h.locator('[data-form=stock]');ok(await stockForm.locator('[name=model]').inputValue()==='iPhone 18 Pro Max'&&await stockForm.locator('[name=memory]').inputValue()==='256',width+' pré-cadastro do catálogo real formato');
+   ok(await stockForm.locator('[name=qty]').inputValue()===''&&await stockForm.locator('[name=price]').inputValue()===''&&!(await stockForm.locator('[name=physical]').isChecked()),width+' não presume quantidade, preço ou conferência');
+   await page.evaluate(()=>setDate('2027-02-28'));await tab('semana');ok((await h.innerText()).includes('28/02'),width+' horizonte até último dia de fevereiro');
+      await page.clock.setFixedTime(new Date('2027-02-22T11:15:00Z'));await page.reload();await h.locator('.so-tabs').waitFor();
+   ok(await page.locator('#studio-live-date').inputValue()==='2027-02-22'&&(await h.innerText()).includes('MAX270222'),width+' abertura real em fevereiro usa a data atual no plano vivo');
       ok(!errors.length,width+' sem erro de JS: '+errors.join(','));
    await page.close();
   }

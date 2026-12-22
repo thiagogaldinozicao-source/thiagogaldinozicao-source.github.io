@@ -3,13 +3,13 @@
 const sections=['done','checks','overrides','notes','metrics','publication'];
 const emptyState=()=>({done:{},checks:{},overrides:{},notes:{},metrics:{}});
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const day=s=>/^2026-(11-(1[2-9]|2\d|30)|12-(0[1-9]|[12]\d|3[01]))$/.test(s);
+const day=s=>/^(?:2026-(?:11-(?:1[2-9]|2\d|30)|12-(?:0[1-9]|[12]\d|3[01]))|2027-(?:01-(?:0[1-9]|[12]\d|3[01])|02-(?:0[1-9]|1\d|2[0-8])))$/.test(s);
 function identifier(section,key){if(section!=='publication')return section+'~'+key;const text=JSON.stringify([section,key]);let a=2166136261,b=0x9e3779b9,c=0x85ebca6b,d=0xc2b2ae35;for(let i=0;i<text.length;i++){const v=text.charCodeAt(i);a=Math.imul(a^v,16777619);b=Math.imul(b^v,2246822519);c=Math.imul(c^v,3266489917);d=Math.imul(d^v,668265263)}return section+'_'+[a,b,c,d].map(v=>(v>>>0).toString(16).padStart(8,'0')).join('')}
 function validate(section,key,value){
  if(!sections.includes(section)||typeof key!=='string'||!key||key.length>4000)throw Error('Registro incompatível');
  if(section==='done'){if(!day(key.slice(0,10))||!/^[a-z0-9-]+$/.test(key)||!(value===false||Number.isSafeInteger(value)&&value>=1&&value<=8640000000000000))throw Error('Marcação inválida')}
- if(section==='checks'){if(!/^2026-\d\d-\d\d-prep-[0-3]$/.test(key)||!day(key.slice(0,10))||typeof value!=='boolean')throw Error('Preparação inválida')}
- if(section==='overrides'){if(!day(key.slice(0,10))||!/^2026-\d\d-\d\d:p[0-3]$/.test(key)||typeof value!=='string'||value.length>80)throw Error('Aparelho inválido')}
+ if(section==='checks'){if(!/^20(?:26|27)-\d\d-\d\d-prep-[0-3]$/.test(key)||!day(key.slice(0,10))||typeof value!=='boolean')throw Error('Preparação inválida')}
+ if(section==='overrides'){if(!day(key.slice(0,10))||!/^20(?:26|27)-\d\d-\d\d:p[0-3]$/.test(key)||typeof value!=='string'||value.length>80)throw Error('Aparelho inválido')}
  if(section==='notes'){if(!day(key)||typeof value!=='string'||value.length>4000)throw Error('Anotação inválida ou maior que 4.000 caracteres')}
  if(section==='metrics'){const [date,field]=key.split('|');if(!day(date)||!['directs','leads','sales'].includes(field)||key!==date+'|'+field||typeof value!=='string'||!/^\d{0,9}$/.test(value))throw Error('Indicador deve ser inteiro, positivo ou zero')}
  if(section==='publication'&&value!==null){root.StudioCore.validateAnalytics({schema:2,records:[value]});if(value.text.length>1000||value.id.length>500)throw Error('Identificador ou legenda muito longo')}

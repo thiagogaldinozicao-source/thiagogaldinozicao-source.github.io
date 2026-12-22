@@ -6,8 +6,8 @@
   },
   {
     "arquivo": "REVISAO-2026-12-22.md",
-    "bytes": 11270,
-    "sha256": "52ab8941bd2d1a3cfbc832172460d4ea1ed9b74dcd228a058e3015967a0e1fbe"
+    "bytes": 15787,
+    "sha256": "5eb00cab0531e1a22149a4d3662612dffe586aa07da5ba0246339addff596a0c"
   },
   {
     "arquivo": "analytics.css",
@@ -40,9 +40,29 @@
     "sha256": "804b779fe0f1d6ca3f6c6edf9ad4ca6624eeb37e836a346c1db5a549e780e096"
   },
   {
+    "arquivo": "firebase-pr/README.md",
+    "bytes": 1821,
+    "sha256": "cc0122a849b84355f1a6025bacd8f0c8b9e336a7b4347aaa2fedcfdbb843ee53"
+  },
+  {
+    "arquivo": "firebase-pr/horizon-rules.test.cjs",
+    "bytes": 2171,
+    "sha256": "e40c22d6e8913ed3e91ddf4541e7fe204fedfde9535a0c0e1bae107237f420b1"
+  },
+  {
+    "arquivo": "firebase-pr/prepare-horizon.cjs",
+    "bytes": 1052,
+    "sha256": "858e40769775ca085b73b7034f78978167e05805811a64f84eacfe3ed7b3fcd7"
+  },
+  {
+    "arquivo": "firebase-pr/prepare-suite.cjs",
+    "bytes": 772,
+    "sha256": "4903835f0cc377ba8f6ec19d34db27166a567e261f8cf9764a7bc3efaadae9be"
+  },
+  {
     "arquivo": "index.html",
-    "bytes": 163885,
-    "sha256": "a1227e0f04e20acb0e89307c077a37630e42c25d54e52b631a397d53df0084cd"
+    "bytes": 163993,
+    "sha256": "22424db65185ace9a12006c3f9c62bbfb9256381b4a9c8cecbdfc8173b7da8bf"
   },
   {
     "arquivo": "shared-20261113/analytics.css",
@@ -81,8 +101,8 @@
   },
   {
     "arquivo": "shared-20261113/cloud-runtime.js",
-    "bytes": 16416,
-    "sha256": "54ae71c76e96e7d74e2698d19df23cff6fe6fed1d5dbd7631440f22855358c88"
+    "bytes": 16432,
+    "sha256": "70524ea707251ecc6890676bf027c18969ece9776b109f28d5033761795322e0"
   },
   {
     "arquivo": "shared-20261113/cloud.css",
@@ -91,23 +111,23 @@
   },
   {
     "arquivo": "shared-20261113/comercial-model.js",
-    "bytes": 18410,
-    "sha256": "37c04baf92575d8c57ff68ad25926e6b608ca540f1bb2edb2569440332f89468"
+    "bytes": 23743,
+    "sha256": "5fab98c99f2fa3c856ff47feace992c7f57f8078513531831eb6ca89b1b8f8fa"
   },
   {
     "arquivo": "shared-20261113/comercial-studio.js",
-    "bytes": 40784,
-    "sha256": "0e02f1bb656423b8b671564347db6884c23bb9e06acd2d3e6936ce2a66305c1c"
+    "bytes": 48716,
+    "sha256": "ad80f041a001b474cc6ac9f77d934293964dff198d21f1e6ab3a190851cb784c"
   },
   {
     "arquivo": "shared-20261113/comercial.css",
-    "bytes": 8326,
-    "sha256": "db2ecc09273ecd02890f3e6bf72c193c77231ce7a49e46eb692efd8a924def78"
+    "bytes": 10119,
+    "sha256": "ffcba60d2f9e8affb8586e073b14a0e4d7e14e4ee230fa6aeacdd1f07935d382"
   },
   {
     "arquivo": "shared-20261113/core.js",
     "bytes": 8271,
-    "sha256": "f6746bbf35ab358a8d67a2017ce73db94405d5f2a6212ef9b362d4adbce0ded1"
+    "sha256": "2410ee8b85b613c6f2b408a3d432a699e1cf59a217055d012d062364d5a77a8c"
   },
   {
     "arquivo": "shared-20261113/editorial.js",
@@ -186,23 +206,23 @@
   },
   {
     "arquivo": "shared-20261113/novidades-criativos.js",
-    "bytes": 18750,
-    "sha256": "37968eb7f557928d5111276745f89abe3edef46b44fd26d6718c88ffab1d1ed5"
+    "bytes": 18899,
+    "sha256": "81f4cc5b463ceebc580a8e5fc65bba9a1d133665f8c4625049c7c4ff80e8fbd9"
   },
   {
     "arquivo": "shared-20261113/novidades-descoberta.js",
-    "bytes": 13700,
-    "sha256": "944f335ccba431105f2d8907a1d0f197468c79e27c68afcfffc56ac89e6d731e"
+    "bytes": 13716,
+    "sha256": "0f434e9789f011c67f8031c6fea5b948bfc70bd72b9606826d052bd060ae706a"
   },
   {
     "arquivo": "shared-20261113/novidades-oferta-relatorio.js",
-    "bytes": 8315,
-    "sha256": "eefdbd9f2d5fb273e364c6c1c336e4251c4037ac8bbbbbdc94dcfa8cceb834ba"
+    "bytes": 8392,
+    "sha256": "9eea160e4b4bf0acd72066106f3352836d9d750176a54edf153499570ca8a5c5"
   },
   {
     "arquivo": "shared-20261113/novidades-radar.js",
-    "bytes": 15921,
-    "sha256": "e2e2428f7c50353384170afcee509546027fa17a353cf656356098074befb593"
+    "bytes": 15934,
+    "sha256": "44d9040296d41a5b0884afb382f7acd9d1dd1013ef680a8feaa38f638f495c05"
   },
   {
     "arquivo": "shared-20261113/operacao-20261114.js",
@@ -231,18 +251,18 @@
   },
   {
     "arquivo": "shared-20261113/shared-core.js",
-    "bytes": 5970,
-    "sha256": "a99d80f4eb5ac95a50869f8746c7441f92a795bc9287470f9ac52f13204f96d5"
+    "bytes": 6055,
+    "sha256": "2b7af3f3fbdfbd481b460470888511931a575c2f24fd52bd4eaf3762b806b7d7"
   },
   {
     "arquivo": "shared-20261113/store-access.js",
-    "bytes": 702,
-    "sha256": "de75cbbfa2286f6572fbb542508161348f1484774552b3446a813a8f9ab1c521"
+    "bytes": 715,
+    "sha256": "a45b82fd19177cefa4446d8d9eb29d6516fbefb8073e3f0650b01ed4a8ba6ca1"
   },
   {
     "arquivo": "shared-20261113/store-login.js",
-    "bytes": 3756,
-    "sha256": "afb814b2de7ac6d75e0a281cf281c65dd5d55661de764b678adefd7d98188a81"
+    "bytes": 3755,
+    "sha256": "25e5f11d422c8eb0ac09b619d4222df4dd6d80da2e594533ad4b9f9dc19f0315"
   },
   {
     "arquivo": "shared-20261113/variedade-model.js",
@@ -271,8 +291,8 @@
   },
   {
     "arquivo": "tests/isis-20261222.test.cjs",
-    "bytes": 3712,
-    "sha256": "2584d4caed8ec918128bd893b101ef108212c0c48e974629c064b430e57428b7"
+    "bytes": 5769,
+    "sha256": "f62f116bb22ef758d7e245a3f942ad89f647dd51eb53923c53fb6628992175e6"
   },
   {
     "arquivo": "tests/novidades-20261222-core.cjs",
@@ -281,8 +301,8 @@
   },
   {
     "arquivo": "tests/novidades-20261222-ui.cjs",
-    "bytes": 15907,
-    "sha256": "311a79d4609814fef151d80146331d5f8f481d6d0a02748ef74c03d5037cf09a"
+    "bytes": 20003,
+    "sha256": "086310420105d08023a8a4418d321d51c05f49f394859200e14df46f846cf30d"
   },
   {
     "arquivo": "tests/novidades-concorrentes.test.cjs",
@@ -296,27 +316,27 @@
   },
   {
     "arquivo": "tests/novidades-criativos.test.cjs",
-    "bytes": 8626,
-    "sha256": "84fc86ec0477f0f0fc6be1c68640405755882e7546350e5711259b68fed8a86c"
+    "bytes": 8661,
+    "sha256": "fbb5ba1256298acc882b83a56e11ac95fdd41d2c3d619051d9abb467009f62ff"
   },
   {
     "arquivo": "tests/radar-ui.test.cjs",
-    "bytes": 5585,
-    "sha256": "b94d1923e5912ba404c75293fb8d457226db8c24d127abe5528d29e36f5f4a6e"
+    "bytes": 5586,
+    "sha256": "e9ee853f13fb15cb4ae72aacfc10f0440e9d7243a2fcd2885349b62d7b842a4a"
   },
   {
     "arquivo": "tests/radar.test.cjs",
-    "bytes": 4105,
-    "sha256": "27bbc08db6f8d44af219c34d38cbcf09b078477c9b7ac9f546204fe25f7840c3"
+    "bytes": 4107,
+    "sha256": "9b2cfe505b83f7b79a98a44c1814312d4248aa405380b474e0eb5cc8e7ca9130"
   },
   {
     "arquivo": "tests/test-novidades-descoberta-ui.cjs",
-    "bytes": 3518,
-    "sha256": "5f23e15fb3060d3291bdbf11d502fc570f68481904b6bd67b48d275ddda6c8c1"
+    "bytes": 3519,
+    "sha256": "99b504c1471c7018acdbccbd97ae6f2d812de8510be8bf28db50dccbdae0ee78"
   },
   {
     "arquivo": "tests/test-novidades-descoberta.cjs",
-    "bytes": 6742,
-    "sha256": "f2144451d5facffb6464cd0436837e3f19a2a23fe8bff0844edb450654b9fb9c"
+    "bytes": 6743,
+    "sha256": "b540f6c0baeb2c80a0e306bd11d3693a70502bca77e97f2801e89ce774a0225f"
   }
 ]

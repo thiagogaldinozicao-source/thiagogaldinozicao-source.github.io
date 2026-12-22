@@ -13,18 +13,21 @@ function update(date,fields){
  state.notes[date]=packed;save();
  if(state.notes[date]!==packed)throw Error('O Studio recusou a mudança. Confira o estado da sincronização.');
 }
-const inv=(date)=>M.inventory(KEYS.map(entry),date);
+const liveDates=[...KEYS,...M.daysISO('2027-01-01','2027-02-28')];let activeDate=liveDates.includes(M.local().date)?M.local().date:selectedDate;
+const inv=(date)=>M.inventory(liveDates.map(entry),date);
 const status=()=>{const c=window.StudioSalesCatalog?.get();return !c?.source||!!c.error||!window.StudioVendas?.fresh(c.source.atualizado,Date.now())};
-let section='agora', brand='',tag='',kind='',editId='',drawnDate='';
+const catalogRows=()=>status()?[]:M.catalogCandidates(window.StudioSalesCatalog?.get()?.source?.itens);
+const catalogKey=r=>M.signature({caption:JSON.stringify(r)},{id:'catalogo'});
+let section='agora', brand='',tag='',kind='',editId='',drawnDate='',catalogPrefill=null,catalogQuery='';
 const extensions=window.StudioNovidades;
-const person=()=>window.StudioCloud?.role==='owner'?'Thiago':window.StudioCloud?.person||'Equipe';
-const manager=()=>['Thiago','Thuane'].includes(person());
-const stockAccess=()=>manager()||['Karina','Equipe'].includes(person());
+const person=()=>window.StudioCloud?.person||(window.StudioCloud?.role==='owner'?'Gestão':'Equipe');
+const manager=()=>window.StudioCloud?.role==='owner'&&['Thiago','Karen','Gestão'].includes(person());
+const stockAccess=()=>manager()||person()==='Karina';
 const managers=['radar','oferta','descoberta','concorrentes','criativos','ideias','relatorio'];
 function visibleTabs(){return [['agora','Agora'],['lote','Lote 3 vídeos'],['semana','Semana'],['fechar','Fechar dia'],...(stockAccess()?[['estoque','Estoque']]:[]),...(manager()?[['gestao','Gestão']]:[])]}
 const moduleLabels={radar:'Radar de referências',oferta:'Ofertas e brindes',descoberta:'Descoberta · 30 posts',concorrentes:'Concorrentes',criativos:'Criativos e aprovação',ideias:'Banco de ideias',relatorio:'Relatórios'};
 const expanded=new Set();
-const api={entry,update,redraw:()=>draw(),toast,copy,esc:E,ready:()=>!!window.StudioCloud?.ready,role:()=>window.StudioCloud?.role||null,local:M.local,dates:()=>KEYS.slice(),publications:()=>window.StudioCloud?.ready?(extensions?.publications()||[]):[],publicationSource:()=>window.StudioCloud?.ready?extensions?.publicationSource():null,openResults:()=>view('resultados')};
+const api={entry,update,person,redraw:()=>draw(),toast,copy,esc:E,ready:()=>!!window.StudioCloud?.ready,role:()=>window.StudioCloud?.role||null,local:M.local,dates:()=>liveDates.slice(),publications:()=>window.StudioCloud?.ready?(extensions?.publications()||[]):[],publicationSource:()=>window.StudioCloud?.ready?extensions?.publicationSource():null,openResults:()=>view('resultados')};
 function moduleHtml(id,c,collapsible=false){
  const x=extensions?.get(id);if(!x)return '';
  let body;try{body=x.render(c,api)}catch(e){body='<div class="so-box"><p class="so-bad">Não foi possível abrir este recurso. O restante do Studio permanece disponível.</p></div>'}
@@ -41,7 +44,10 @@ for(const nav of [$('sideNav'),$('mobileNav')])nav?.classList.add('studio-operac
 document.querySelector('.mast h1').textContent='Zicão Social Studio';
 document.querySelector('.mast .lead').textContent='Um passo por vez, do vídeo à venda.';
 document.body.classList.add('studio-isis-view');
-const datebar=document.querySelector('.datebar');if(datebar){const d=document.createElement('details');d.className='so-date-picker';const t=document.createElement('summary');t.textContent='Calendário e outras datas';d.append(t);datebar.before(d);d.append(datebar)}
+const datebar=document.querySelector('.datebar');let dateControl=null;
+if(datebar){const d=document.createElement('details');d.className='so-date-picker';const t=document.createElement('summary');t.textContent='Calendário e outras datas';d.append(t);datebar.before(d);datebar.hidden=true;
+ const control=document.createElement('div');control.className='so-date-controls';control.innerHTML='<label for="studio-live-date">Data do plano</label><input id="studio-live-date" type="date" min="'+liveDates[0]+'" max="'+liveDates.at(-1)+'"><button type="button" class="btn" id="studio-live-today">Hoje</button>';d.append(control);dateControl=control.querySelector('input');dateControl.value=activeDate;dateControl.onchange=()=>setDate(dateControl.value);control.querySelector('button').onclick=()=>setDate(M.local().date)}
+
 
 const footer=document.querySelector('.side-foot small');if(footer)footer.textContent='iPhone • Xiaomi • Redmi • POCO • Realme. Itaú de Minas e região.';
 $('nextStory').textContent='Meu próximo bloco';$('nextStory').onclick=()=>{section='agora';view('hoje');draw();host.scrollIntoView({block:'start'})};
@@ -50,7 +56,7 @@ function select(name,label,values,v){return '<label class="so-field">'+E(label)+
 function check(name,label,v=false,disabled=false){return '<label class="so-check"><input type="checkbox" name="'+name+'" '+(v?'checked ':'')+(disabled?'disabled':'')+'> '+E(label)+'</label>'}
 function button(name,label,extra=''){return '<button type="button" class="btn '+extra+'" data-so="'+name+'">'+E(label)+'</button>'}
 function context(){
- const date=selectedDate,d=entry(date),day=M.schedule(date,d.strong!==false,d.slot),done=d.done||{},block=day.blocks.find(x=>!done[x.id]),stock=inv(date);
+ const date=activeDate,d=entry(date),day=M.applyMode(M.schedule(date,d.strong!==false,d.slot,d.plan),d),done=d.done||{},block=day.blocks.find(x=>!done[x.id]),stock=inv(date);
  if(d.campaign&&M.brands.includes(d.campaign))day.brand=d.campaign;
  const ranked=M.editorialRank(M.rank(stock,date,M.local().date)), pinned=!!d.campaign;
  // Preserva pauta, horário e código. A marca escolhida vale após as prioridades editoriais mais recentes.
@@ -65,10 +71,12 @@ function context(){
  c.signature=c.p?M.signature({...c.p,speech:c.p.speech+'|'+(c.interaction?.id||'')},c.block):'';
  c.recorded=!!c.block&&c.d.rec?.[c.block.id]===c.signature;
  c.batch=M.batchPlan(date,day,ranked);
- const prev=new Date(Date.parse(date+'T12:00:00Z')-86400000).toISOString().slice(0,10),pday=entry(prev),even=Math.floor((Date.parse(date)-Date.parse('2026-12-22'))/86400000)%2===0;
- if(c.batch&&!even&&date===M.local().date&&pday.batch?.mask===7&&Object.hasOwn(pday.batch,'unit')){
+ c.weekBatches=M.weekDates(date).filter(x=>x<=date&&entry(x).batch?.mask===7).length;
+ const past=M.batchDays(date).filter(x=>x<date).reverse();
+ if(c.batch&&date===M.local().date)for(const prev of past){
+  const pday=entry(prev);if(pday.batch?.mask!==7||!Object.hasOwn(pday.batch,'unit'))continue;
   const prior=pday.batch.unit,confirmed=ranked.some(x=>x.units.some(x=>x.id===prior));
-  if(prior===null||confirmed)c.reuse={date:prev,unit:prior};
+  if(prior===null||confirmed){c.reuse={date:prev,unit:prior};break}else c.reuseEducation=true
  }
  return c;
 }
@@ -96,45 +104,52 @@ function reference(c){
 }
 function quickScene(c){
  const {day,block,p}=c;
+ if(day.quick)return 'Use uma foto ou trecho de vídeo já gravado. Use um sticker de interação; sem oferta, preço antigo nem código na tela.';
  if(day.format==='Natal')return 'Grave a equipe agradecendo, sem oferta.';
  if(day.noOffer)return 'Bastidor da equipe com Thiago se combinado. Agradeça sem anunciar estoque ou preço.';
  if(['principal','reel'].includes(block.id)&&p.units.length===3)return 'Mostre os três modelos na mesma bancada, com a mesma tarefa.';
- if(block.id==='principal'&&block.format==='Carrossel')return 'Separe uma foto da comparação e envie para Thuane montar a arte.';
+ if(block.id==='principal'&&block.format==='Carrossel')return 'Separe uma foto da comparação e peça revisão de Thiago ou Karen na arte.';
  if(p.units.length)return 'Vertical. Mostre a unidade '+p.units[0].model+' e uma tarefa real, sem dados pessoais.';
- return block.id==='enquete'?'Rosto ou bancada. Faça a pergunta da pauta.':block.id==='fecho'?'Reaproveite um trecho do Reel, lembre o código.':'Reaproveite o Reel do dia no Story e responda uma dúvida concreta.';
+ return block.id==='enquete'?'Fala curta de frente para a câmera + enquete.':block.id==='fecho'?'Reaproveite um trecho do Reel e convide para conversar.':'Bastidor de 7 segundos ou votação com trecho do Reel, sem precisar falar.';
 }
 function shortSpeech(c){
  const {day,block,p}=c;
  if(c.d.creative?.active&&block.id==='principal')return p.speech;
  if(day.special)return p.speech;
- const end=' Mande '+day.key+' no WhatsApp.';
+ if(day.quick)return c.interaction?.prompt||'Quer ajuda para escolher seu próximo celular?';
+ const end=' Me chama no WhatsApp.';
  if(c.interaction)return c.interaction.prompt+(day.noOffer?'':end);
  if(day.noOffer)return p.speech;
  if(p.units.length===1)return 'Olha esse '+p.units[0].model+'. Quer saber se combina com seu uso?'+end;
  if(p.units.length===3)return 'Três celulares, uma tarefa: compare comigo o que faz sentido pra você.'+end;
- if(block.id==='enquete'){const q={'2026-12-22':'O que pesa mais pra você: câmera ou bateria?','2026-12-23':'Pra quem é o celular que você quer presentear?','2026-12-26':'Qual tarefa você quer comparar em três celulares?','2026-12-28':'O que faria você trocar seu celular hoje?'};return (q[c.date]||'O que você mais usa no celular?')+end;}
+ if(block.id==='enquete'){const q={'2026-12-22':'Quanto vale seu usado no 18 Pro Max?','2026-12-23':'Pra quem é o celular que você quer presentear?','2026-12-26':'Qual tarefa você quer comparar em três celulares?','2026-12-28':'O que faria você trocar seu celular hoje?'};return (q[c.date]||'Quer descobrir quanto falta para trocar pelo 18 Pro Max?')+end;}
  if(block.id==='prova')return 'Antes de escolher, teste o que você usa todo dia. Quer ajuda?'+end;
  if(block.id==='fecho')return 'Ficou com dúvida sobre seu próximo celular? A gente ajuda.'+end;
  return 'Vamos escolher pelo seu uso, sem adivinhar. Quer comparar?'+end;
 }
 function agora(c){
  const {date,d,day,done,block,p}=c, count=day.blocks.filter(x=>done[x.id]).length;
- let h='<div class="so-box so-focus"><div class="so-kicker">AGORA · '+E(count+'/'+day.blocks.length)+' blocos</div>';
+ const stories=day.blocks.filter(x=>done[x.id]).reduce((n,b)=>n+(done[b.id]?.storyCount??b.storyCount??0),0);
+ let h='<div class="so-box so-focus"><div class="so-kicker">AGORA · '+E(stories+'/'+(day.storyTarget??0))+' Stories'+(day.quick?' · MODO RÁPIDO':'')+'</div>';
+ if(person()==='Thuane')return h+'<h2>Sem tarefas atribuídas no momento</h2><p>A rotina ativa é de Isis, Karina, Thiago e Karen. Seu histórico segue preservado.</p></div>';
+ if(day.off)return h+'<h2>Dia livre</h2><p>Sem gravação, postagem ou fechamento obrigatório.</p></div>';
  if(date<'2026-12-21')return h+'<h2>Registro histórico</h2><p>Seu histórico continua intacto.</p>'+button('archive','Ver resultados antigos')+'</div>';
- if(!block)return h+'<h2>Você concluiu o roteiro!</h2><p>Agora registre as conversas do dia.</p>'+button('fechar','Fechar o dia','primary')+'</div>';
+ if(!block)return h+'<h2>Você concluiu o roteiro!</h2><p>Agora registre as conversas do dia. Sem cobrança por extras.</p>'+button('fechar','Fechar o dia','primary')+(!day.special&&!day.quick&&!d.bonus&&date===M.local().date?button('bonus','Se tiver tempo · mais 2 Stories','ghost'):'')+'</div>'+repeatSuggestion(c);
  const current=date===M.local().date,ready=window.StudioCloud?.ready;
+ const photo=M.catalogPhoto(p.units[0]||c.unit,catalogRows());
  const product=p.units.length?p.units.map(u=>u.model).join(' · '):(!day.special&&!day.noOffer&&day.unitCount===1&&c.unit?c.unit.model+' · foco do dia (sem oferta neste bloco)':'Conteúdo educativo, sem oferta');
- const title=c.recorded?'Publicar agora':block.format==='Carrossel'?'Preparar agora':'Gravar agora';
- h+='<div class="so-focus-meta">'+E(block.time)+' · '+E(block.person)+' · '+E(block.format)+'</div><h2 class="so-action-title" tabindex="-1">'+title+'</h2>'+(block.id==='principal'||day.noOffer||day.special?'<h3>'+E(block.title)+'</h3>':'')+'<div class="so-device"><strong>'+E(product)+'</strong><span>'+E(day.key||'Sem código comercial')+'</span></div>';
+ const title=c.recorded?'Publicar agora':day.quick||block.id==='fecho'||block.id==='bonus'?'Reaproveitar agora':block.format==='Carrossel'?'Preparar agora':'Gravar agora';
+ h+='<div class="so-focus-meta">'+E(block.time)+' · '+E(block.person)+' · '+E(block.format==='Stories'&&block.storyCount?block.storyCount+(block.storyCount===1?' Story':' Stories'):block.format+(block.storyCount?' + '+block.storyCount+' Stories':''))+'</div><h2 class="so-action-title" tabindex="-1">'+title+'</h2>'+(block.id==='principal'||day.noOffer||day.special?'<h3>'+E(block.title)+'</h3>':'')+'<div class="so-device">'+(photo&&!day.special&&!day.noOffer?'<img class="so-device-photo" alt="Foto publicada no catálogo" src="'+E(photo)+'" loading="lazy" referrerpolicy="no-referrer">':'')+'<strong>'+E(product)+'</strong><span>'+E(day.key?'Controle interno: '+day.key:'Sem código comercial')+'</span><a class="so-photo-link" href="https://thiagogaldinozicao-source.github.io/catalogo/" target="_blank" rel="noopener noreferrer">Ver fotos no catálogo ↗</a>'+(day.special||day.noOffer?'':'<button type="button" class="so-top-link" data-so="show-top3">Ver Top 3 confirmados</button>')+'</div>';
  if(!current)h+='<p class="mini">Prévia de outra data. Marcação desativada.</p>';
  if(day.special)h+='<p class="mini">Opcional; sem venda forçada nem cobrança à equipe.</p>';
+ if(!day.special&&!day.quick&&current&&!c.recorded)h+='<button class="so-quick-link" type="button" data-so="quick-mode">Hoje estou sem tempo · 3 Stories</button>';
  if(!creativeOk(c))h+='<p class="so-bad">A peça personalizada aguarda aprovação do Thiago.</p>';
  if(!c.recorded){
   if(c.choices.length&&!c.interaction){
    h+='<div class="so-script so-interact"><span>VAMOS JUNTAS?</span><h3>Como vamos puxar conversa hoje?</h3><p>Escolha uma interação. Eu preparo a fala e a cena para você.</p><div class="so-choice">'+c.choices.map((x,i)=>'<button class="btn '+(i===0?'primary':'')+'" type="button" data-interact="'+E(x.id)+'" '+(!current||!ready?'disabled':'')+'>'+E(x.label)+(i===0?' · sugerida':'')+'</button>').join('')+'</div></div>';
   }else{
    const i=c.interaction;
-   h+='<div class="so-script"><span>FALA CURTA</span><blockquote>'+E(shortSpeech(c))+'</blockquote><span>CENA</span><p>'+E(quickScene(c))+'</p>'+
+   h+='<div class="so-script"><span>'+((day.quick||['fecho','bonus','prova'].includes(block.id))?'TEXTO PRONTO':'FALA CURTA')+'</span><blockquote>'+E(shortSpeech(c))+'</blockquote><span>CENA</span><p>'+E(quickScene(c))+'</p>'+
    (i?'<div class="so-interaction-tip"><b>'+E(i.label)+'</b><small>'+E(i.scene)+'</small></div>':'')+'</div>'+
    '<button data-so="record" class="btn primary so-main-action" type="button" '+(!current||!ready?'disabled':'')+'>Feito · material pronto</button><p class="so-hint">Isso só registra a gravação. Depois você confere e publica.</p>'+
    (i?button('change-interaction','Trocar interação','ghost'):'');
@@ -147,50 +162,63 @@ function agora(c){
  check('price',p.caption.includes('R$')?'Preço e validade conferidos.':'Sem preço não conferido.')+
  check('phones',day.format==='Natal'?'Natal sem oferta.':'Só celulares, sem TV, tablet ou acessório como oferta.')+
  check('noData','Sem IMEI, serial, documentos ou dados pessoais.')+
- check('copyReady',p.code?'Legenda completa e só o código '+p.code+'.':'Legenda completa, sem CTA comercial.')+
+ check('copyReady',(block.storyCount?'Publiquei '+block.storyCount+' Story(s) deste bloco'+(block.format!=='Stories'?' e a peça principal':'')+'. ':'')+(p.code?'Legenda completa, sem código interno visível.':'Legenda completa, sem CTA comercial.'))+
  '<button type="submit" class="btn primary so-main-action" disabled>Marcar publicado</button></form>'+
  (p.code?'<details class="so-sub"><summary>Resposta pronta para comentário ou Direct</summary><p>'+E(replyText(c))+'</p>'+button('reply','Aprovar e copiar resposta')+'<p class="so-hint">Envie você mesma; o Studio não responde pelo Instagram.</p></details>':'')+
- (block.format==='Reel'?'<p class="so-hint">Reaproveite o mesmo Reel no Story com '+E(c.interaction?.label||'uma pergunta')+' e o código '+E(p.code||'do dia')+'.</p>':'')+button('unrecord','Voltar à gravação','ghost');
+ (block.format==='Reel'?'<p class="so-hint">Reaproveite o mesmo Reel no Story com '+E(c.interaction?.label||'uma pergunta')+'. Não escreva o código interno.</p>':'')+button('unrecord','Voltar à gravação','ghost');
  }
  if(count)h+=button('undo','Desfazer última publicação','ghost');
  h+='</div>'+top3(c)+reference(c);
  return h;
 }
-function replyText(c){return c.day.key?'Oi! Que bom que você chamou. Me conta qual celular você usa hoje e o que quer melhorar. Se preferir, chama no WhatsApp da Zicão Store com '+c.day.key+'. A gente te ajuda a comparar.':''}
+function replyText(c){return c.day.key?'Oi! Que bom que você chamou. Me conta qual aparelho você usa hoje. Se quiser, fazemos uma avaliação para você entender quanto falta para trocar pelo 18 Pro Max.':''}
 function repeatSuggestion(c){
- const rows=KEYS.filter(x=>x<c.date&&x>='2026-12-21').map(date=>{const v=entry(date);return {date,report:v.report,format:v.done?.principal?.format,code:M.schedule(date).key}});
+ const since=new Date(Date.parse(c.date+'T12:00:00Z')-7*86400000).toISOString().slice(0,10);if(since<'2026-12-22')return '<p class="so-hint">Primeira análise depois de 7 dias de execução. Registre conversas reais até lá.</p>';
+ const rows=liveDates.filter(x=>x<c.date&&x>=since).map(date=>{const v=entry(date);return {date,report:v.report,format:v.done?.reel?.format||v.done?.principal?.format,code:M.schedule(date).key}});
  const best=M.winningFormat(rows);
  return best?'<div class="so-sub"><b>Vale repetir: '+E(best.format)+'</b><p>'+E(best.code)+' · '+E(best.report.whatsapp)+' conversas · '+E(best.report.orcamentos)+' orçamentos · '+E(best.report.vendas)+' vendas registradas. Reaproveite a estrutura da pauta, sem repetir preço antigo.</p><small>Resultado diário informado; não prova que um vídeo causou a venda.</small></div>':'<p class="so-hint">Ainda sem resultados completos com conversas para escolher o formato vencedor.</p>';
 }
 function batch(c){
  const b=c.batch;if(!b)return '<div class="so-box"><h2>Dia especial</h2><p>Sem lote obrigatório. Siga a pauta do dia.</p>'+button('agora','Voltar ao Agora')+'</div>';
- if(c.reuse&&!c.d.batch?.mask)return '<div class="so-box so-focus"><div class="so-kicker">REAPROVEITAR</div><h2>Seu lote de ontem está pronto</h2><p>Use um dos três clipes já gravados. Atualize o texto na tela para '+E(b.code)+'. Não reaproveite preço ou estoque antigo.</p><p>O lote segue em ciclos de dois dias; publique só após a conferência do Agora.</p>'+button('agora','Ir para o Agora','primary')+'</div>';
+ if(c.reuse&&!c.d.batch?.mask)return '<div class="so-box so-focus"><div class="so-kicker">REAPROVEITAR</div><h2>Seu lote desta semana está pronto</h2><p>Use um dos três clipes já gravados. Reaproveite um dos clipes, com a enquete de hoje. Não mostre preço antigo, estoque não conferido ou código interno.</p><p>Dois lotes por semana (seg/qui ou próximo dia disponível), cinco Reels e um clipe reserva. Publique só após a conferência do Agora.</p>'+button('agora','Ir para o Agora','primary')+'</div>';
+ if(c.reuseEducation||c.weekBatches>=2&&!c.d.batch?.mask)return '<div class="so-box"><h2>Reaproveite, sem novo lote</h2><p>Use só um trecho educativo neutro dos vídeos prontos. Se a condição do aparelho não foi confirmada hoje, não anuncie unidade nem preço. Não precisa gravar um terceiro lote.</p>'+button('agora','Ir para o Agora','primary')+'</div>';
+ if(c.day.quick)return '<div class="so-box"><h2>Modo rápido</h2><p>Hoje não precisa gravar outro lote. Use fotos e vídeos já prontos que não anunciem preço antigo.</p>'+button('agora','Voltar ao Agora','primary')+'</div>';
  const mask=c.d.batch?.key===b.key?Number(c.d.batch.mask)||0:0, i=b.clips.findIndex((_,j)=>!(mask&(1<<j))),ready=c.date===M.local().date&&window.StudioCloud?.ready;
- let h='<div class="so-box so-focus"><div class="so-kicker">LOTE · '+b.clips.filter((_,j)=>mask&(1<<j)).length+'/3</div><h2>3 vídeos em 20 minutos</h2><p>'+E(b.base)+'</p><div class="so-device"><strong>'+E(b.unit?.model||'Dicas educativas')+'</strong><span>'+E(b.code)+'</span></div>';
+ let h='<div class="so-box so-focus"><div class="so-kicker">LOTE · '+b.clips.filter((_,j)=>mask&(1<<j)).length+'/3</div><h2>3 vídeos em 20 minutos</h2><p>Dois lotes por semana · 5 Reels e um reserva.</p><p>'+E(b.base)+'</p><div class="so-device"><strong>'+E(b.unit?.model||'Dicas educativas')+'</strong><span>'+E(b.code)+'</span></div>';
  if(i<0)return h+'<h3>Os três vídeos estão gravados!</h3><p>Use os clipes nos blocos do Agora; nenhum foi marcado publicado automaticamente.</p>'+button('agora','Voltar ao Agora','primary')+button('batch-reset','Recomeçar lote','ghost')+'</div>';
- const clip=b.clips[i];return h+'<div class="so-focus-meta">Vídeo '+(i+1)+' de 3 · 7–15 segundos · '+[5,7,8][i]+' min de preparo</div><h3>'+E(clip.title)+'</h3><div class="so-script"><span>FALA</span><blockquote>'+E(clip.speech)+'</blockquote><span>CENA</span><p>'+E(clip.scene)+'</p><p>Story interativo: '+E(clip.interaction)+'. Texto na tela: '+E(b.code)+' · coloque o código só ao editar/publicar.</p></div><button class="btn primary so-main-action" data-so="batch-done" type="button" '+(!ready?'disabled':'')+'>Feito · próximo vídeo</button><p class="so-hint">Grave vertical, use a mesma luz e cenário. Sem publicação automática.</p></div>';
+ const clip=b.clips[i];return h+'<div class="so-focus-meta">Vídeo '+(i+1)+' de 3 · 7–15 segundos · '+[5,7,8][i]+' min de preparo</div><h3>'+E(clip.title)+'</h3><div class="so-script"><span>FALA</span><blockquote>'+E(clip.speech)+'</blockquote><span>CENA</span><p>'+E(clip.scene)+'</p><p>Story interativo: '+E(clip.interaction)+'. Código '+E(b.code)+' só no Studio; não coloque na tela nem na legenda.</p></div><button class="btn primary so-main-action" data-so="batch-done" type="button" '+(!ready?'disabled':'')+'>Feito · próximo vídeo</button><p class="so-hint">Grave vertical, use a mesma luz e cenário. Sem publicação automática.</p></div>';
 }
 function quickClose(c){
  if(!c.day.key)return '<div class="so-box"><h2>Dia especial</h2><p>Sem fechamento comercial obrigatório hoje. Aproveite o descanso.</p>'+button('agora','Voltar ao Agora')+'</div>';
- const total=c.day.blocks.length, pub=c.day.blocks.filter(x=>c.done[x.id]).length, rec=c.day.blocks.filter(x=>c.done[x.id]||c.d.rec?.[x.id]).length;
- return '<div class="so-box so-focus"><h2>Fechar em 30 segundos</h2><div class="so-device"><strong>'+rec+'/'+total+' materiais prontos · '+pub+'/'+total+' publicados</strong><span>'+E(c.day.key||'Sem código')+'</span></div><form data-form="quickclose">'+field('whatsapp','Quantas conversas a interação gerou com o código de hoje?','number',c.d.report?.whatsapp,'required min="0" max="99999" inputmode="numeric"')+'<button class="btn primary so-main-action" '+(c.date!==M.local().date?'disabled':'')+'>Salvar fechamento</button></form><p class="so-hint">Não invente números. Zero é válido; vazio fica pendente. Gestão completa orçamentos e vendas.</p>'+ (c.d.quick?'<p class="so-good">Fechamento rápido registrado.</p>':'')+button('agora','Voltar ao Agora','ghost')+'</div>'+repeatSuggestion(c);
+ const total=c.day.blocks.length, pub=c.day.blocks.filter(x=>c.done[x.id]).length, rec=c.day.blocks.filter(x=>c.done[x.id]||c.d.rec?.[x.id]).length,stories=c.day.blocks.filter(x=>c.done[x.id]).reduce((n,b)=>n+(c.done[b.id]?.storyCount??b.storyCount??0),0);
+ return '<div class="so-box so-focus"><h2>Fechar em 30 segundos</h2><div class="so-device"><strong>'+rec+'/'+total+' materiais prontos · '+pub+'/'+total+' blocos publicados · '+stories+' Stories</strong><span>'+E(c.day.key||'Sem código')+'</span></div><form data-form="quickclose">'+field('whatsapp','Quantas conversas reais esta interação gerou hoje?','number',c.d.report?.whatsapp,'required min="0" max="99999" inputmode="numeric"')+'<button class="btn primary so-main-action" '+(c.date!==M.local().date?'disabled':'')+'>Salvar fechamento</button></form><p class="so-hint">Não invente números. Zero é válido; vazio fica pendente. Gestão completa orçamentos e vendas.</p>'+ (c.d.quick?'<p class="so-good">Fechamento rápido registrado.</p>':'')+button('agora','Voltar ao Agora','ghost')+'</div>'+repeatSuggestion(c);
 }
 function management(c){
  if(!manager())return agora(c);
  return '<div class="so-box"><h2>Gestão · '+E(person())+'</h2>'+catalogNotice()+'<div class="so-grid so-manage">'+managers.map(id=>button(id,moduleLabels[id])).join('')+'</div></div>';
 }
-function stock(c){const {date,unit,day}=c;const items=inv(date),editing=items.find(x=>x.id===editId)||{};const confirmable=date===M.local().date&&M.inWindow(M.local().time);let h='<div class="so-box"><h2>Estoque parado</h2><p>Cadastre só celulares. Primeiro 18 Pro Max e seminovos prioritários; depois quantidade repetida, lacrado e dias em estoque. Confira fisicamente antes de publicar.</p>';
- h+=catalogNotice();
+function catalogList(query){
+ const rows=catalogRows(),q=String(query||'').trim().toLocaleLowerCase('pt-BR');
+ const visible=rows.map((r,i)=>({r,i})).filter(({r})=>!q||[r.model,r.color,r.mem,r.conditionHint].join(' ').toLowerCase().includes(q)).slice(0,8);
+ if(!rows.length)return '<p>Catálogo indisponível ou vencido. Use o cadastro manual e confira a unidade.</p>';
+ if(!visible.length)return '<p>Nenhum celular para este termo. Confira o estoque físico.</p>';
+ return '<div class="so-catalog-grid">'+visible.map(({r,i})=>'<button type="button" class="so-catalog-choice" data-catalog-pick="'+i+'" data-catalog-key="'+E(catalogKey(r))+'">'+(r.photo?'<img alt="" src="'+E(r.photo)+'" loading="lazy" referrerpolicy="no-referrer">':'<span class="so-no-photo">Sem foto</span>')+'<span><strong>'+E(r.model)+'</strong><small>'+E(r.mem?r.mem+' GB':'Memória a conferir')+' · '+E(r.color||'Cor a conferir')+'</small><small>'+E(r.conditionHint)+'</small></span></button>').join('')+'</div>';
+}
+function catalogPicker(){
+ return '<details class="so-sub" '+(catalogPrefill?'open':'')+'><summary>Escolher pelo catálogo e pelas fotos</summary><p>Somente pré-preenchimento. Não confirma estoque, quantidade, dia de entrada, condição, preço ou garantia.</p><label class="so-field">Buscar celular<input name="catalogQuery" type="search" value="'+E(catalogQuery)+'" placeholder="18 Pro Max, Redmi…"></label><div data-catalog-results>'+catalogList(catalogQuery)+'</div><a class="btn" href="https://thiagogaldinozicao-source.github.io/catalogo/" target="_blank" rel="noopener noreferrer">Abrir catálogo completo</a></details>';
+}
+function stock(c){const {date,unit,day}=c;const items=inv(date),editing=items.find(x=>x.id===editId)||catalogPrefill||{};const confirmable=date===M.local().date&&M.inWindow(M.local().time);let h='<div class="so-box"><h2>Estoque parado</h2><p>Cadastre só celulares. Primeiro 18 Pro Max e seminovos prioritários; depois quantidade repetida, lacrado e dias em estoque. Confira fisicamente antes de publicar.</p>';
+ h+=catalogNotice()+catalogPicker();
  if(unit&&!day.special)h+='<p><b>Giro sugerido:</b> '+E(unit.model)+' · '+M.days(unit.since,date)+' dias</p>';
- h+='<form data-form="stock"><div class="so-grid">'+select('brand','Marca',M.brands,editing.brand||day.brand)+field('model','Modelo (ex.: Redmi Note 17)','text',editing.model,'required maxlength="50"')+field('color','Cor','text',editing.color,'required maxlength="18"')+field('memory','Memória (GB)','number',editing.mem,'required min="8" max="4096"')+field('qty','Quantidade (0 para baixar)','number',editing.qty??1,'required min="0" max="999"')+field('since','Em estoque desde','date',editing.since||date,'required max="'+E(date)+'"')+select('condition','Condição',['Novo lacrado','Novo aberto','Seminovo','Ativado'],editing.condition)+field('battery','Bateria % (se medida)','number',editing.battery,'min="1" max="100"')+select('warranty','Garantia confirmada',['','Garantia da loja','Garantia do fabricante'],editing.warranty)+field('price','Preço no Pix (R$)','number',editing.price,'min="0.01" max="99999" step="0.01"')+field('valid','Validade do preço','date',editing.valid)+select('priority','Prioridade de giro',['1','2','3'],String(editing.priority||2))+'</div>'+
+ h+='<form data-form="stock"><div class="so-grid">'+select('brand','Marca',M.brands,editing.brand||day.brand)+field('model','Modelo (ex.: Redmi Note 17)','text',editing.model,'required maxlength="50"')+field('color','Cor','text',editing.color,'required maxlength="18"')+field('memory','Memória (GB)','number',editing.mem,'required min="8" max="4096"')+field('qty','Quantidade (0 para baixar)','number',catalogPrefill&&!editId?'':editing.qty??1,'required min="0" max="999"')+field('since','Em estoque desde','date',catalogPrefill&&!editId?'':editing.since||date,'required max="'+E(date)+'"')+select('condition','Condição',['','Novo lacrado','Novo aberto','Seminovo','Ativado'],editing.condition)+field('battery','Bateria % (se medida)','number',editing.battery,'min="1" max="100"')+select('warranty','Garantia confirmada',['','Garantia da loja','Garantia do fabricante'],editing.warranty)+field('price','Preço no Pix (R$)','number',editing.price,'min="0.01" max="99999" step="0.01"')+field('valid','Validade do preço','date',editing.valid)+select('priority','Prioridade de giro',['1','2','3'],String(editing.priority||2))+'</div>'+
  check('physical','Conferência física agora (08h00–08h45, Brasília).',false,!confirmable||!window.StudioCloud?.ready)+check('priceChecked','Confirmei preço e validade. Sem marcar, o preço fica fora da legenda.',false,true)+check('pickup','Retirada presencial em Itaú de Minas confirmada.')+check('trade','Avaliação de troca confirmada.')+
  (confirmable?'':'<p class="mini">Fora da janela de conferência: o cadastro pode ser salvo, mas não libera oferta para o dia.</p>')+'<button class="btn primary">Salvar aparelho</button></form><h3>Aparelhos cadastrados</h3>';
  h+=(items.length?'<ul class="so-days">'+items.map(u=>'<li>'+E(u.model)+' · '+E(u.color)+' · '+u.memory+' · '+u.qty+' un. · '+M.days(u.since,date)+' dias '+(M.physical(u,date)?'· conferido hoje':'')+' <button type="button" class="btn small" data-edit="'+E(u.id)+'">Editar</button></li>').join('')+'</ul>':'<p>Nenhuma unidade cadastrada. Não puxamos estoque ou preço presumido.</p>')+'</div>';return h}
 const sums=['respostas','whatsapp','orcamentos','vendas'];
 const labels=['Respostas','Conversas no WhatsApp','Orçamentos enviados','Vendas'];
 function closing(c){
- const d=c.d.report||{}, eligible=KEYS.filter(x=>x>='2026-12-21'&&x<=M.local().date&&(!M.schedule(x).special||entry(x).report));
- const rows=eligible.map(date=>({date,code:M.schedule(date).key,report:entry(date).report})).reverse();
+ const d=c.d.report||{}, eligible=liveDates.filter(x=>x>='2026-12-21'&&x<=M.local().date&&(!M.schedule(x).special||entry(x).report));
+ const rows=eligible.map(date=>({date,code:M.schedule(date,true,entry(date).slot,entry(date).plan).key,report:entry(date).report})).reverse();
  const missing=rows.filter(x=>M.reportStatus(x.report)==='pendente'),zero=rows.filter(x=>M.reportStatus(x.report)==='zerado');
  const slots=['10:00','11:00','18:00'].map(slot=>{const a=rows.map(x=>x.report).filter(x=>M.reportStatus(x)!=='pendente'&&x.slot===slot);return slot+' · '+a.length+' dia(s) · '+a.reduce((n,x)=>n+x.whatsapp,0)+' conversas · '+a.reduce((n,x)=>n+x.vendas,0)+' venda(s)'});
  const cell=(r,k)=>Number.isSafeInteger(r?.[k])&&r[k]>=0?String(r[k]):'—';
@@ -206,8 +234,8 @@ function closing(c){
 }
 function ideaSteps(x){
  const guard='Sem conferência física do dia, use o exemplo educativo, sem oferta. Preço só se confirmado e com validade. Nunca enquadre IMEI, serial, documentos ou dados de cliente.';
- const cta='Use só o código do dia no WhatsApp da Zicão Store. Consulte o Agora antes de copiar a legenda.';
- if(x.format==='Stories')return ['Frame 1 · Enquete: '+x.poll,'Frame 2 · Apresente só o celular conferido, ou dê uma dica sem mostrar oferta. '+x.direction,'Frame 3 · Prova: '+x.proof,'Frame 4 · Objeção: '+x.objection,'Frame 5 · CTA: '+cta,'Frame 6 · Lembrete: repita o mesmo código, sem outra chamada.',guard];
+ const cta='Convide a pessoa a conversar no WhatsApp da Zicão Store; código só no controle interno.';
+ if(x.format==='Stories')return ['Frame 1 · Enquete: '+x.poll,'Frame 2 · Apresente só o celular conferido, ou dê uma dica sem mostrar oferta. '+x.direction,'Frame 3 · Prova: '+x.proof,'Frame 4 · Objeção: '+x.objection,'Frame 5 · CTA: '+cta,'Frame 6 · Lembrete: repita o convite, sem código visível.',guard];
  if(x.format==='Carrossel')return ['Slide 1 · Capa: '+x.title,'Slide 2 · Dor: pergunte qual tarefa do dia mais incomoda no celular atual.','Slide 3 · Comparação: '+x.direction,'Slide 4 · Decisão: diga para quem faz sentido cada opção e quando manter o aparelho atual. Mostre condição, garantia ou troca apenas quando confirmadas.','Slide 5 · CTA: '+cta,guard];
  return ['0–2 s · Abrir com a pergunta: '+x.title,'2–12 s · Mostrar a prova: '+x.direction,'12–23 s · Dizer pra quem vale e em que situação não vale. Não prometa desempenho ou facilidade que não mostrou.','Últimos segundos · '+cta,guard];
 }
@@ -217,16 +245,16 @@ function ideas(){
  return '<div class="so-box"><h2>Banco de ideias</h2><div class="so-grid">'+select('ideaBrand','Marca',['',...M.brands],brand)+select('ideaKind','Formato',['','Carrossel','Reel','Stories'],kind)+select('ideaTag','Objetivo',['',...tags,'Giro'],tag)+'</div><p>'+list.length+' ideias.</p><ul class="so-days">'+list.map(x=>'<li><details><summary>'+E(x.title)+'</summary><p>'+E(x.brand)+' · '+E(x.goal)+' · '+E(x.format)+(x.giro?' · Giro':'')+'</p><ol>'+ideaSteps(x).map(step=>'<li>'+E(step)+'</li>').join('')+'</ol></details></li>').join('')+'</ul></div>';
 }
 function week(c){
- const dates=KEYS.filter(x=>x>='2026-12-22'&&x<='2026-12-28');
- const wk=c.day.special?'12:00':(c.d.slot||'11:00');
- return '<div class="so-box"><h2>Calendário comercial · 22 a 28/12</h2><p>Um Reel curto por dia de trabalho; lote de três a cada dois dias, Stories interativos com o mesmo clipe, um carrossel por semana. Natal e domingo respeitam a pauta especial.</p><ul class="so-days">'+dates.map(x=>{
- const record=entry(x),d=M.schedule(x,record.strong!==false,record.slot);
- return '<li><button class="btn small" data-date="'+x+'">'+x.slice(8)+'/12 · Abrir no Agora</button> <b>'+E(d.theme)+'</b> · '+E(d.format)+(d.key?' · '+E(d.key):'')+'<ul>'+d.blocks.map(b=>'<li>'+E(b.time)+' · '+E(b.person)+' · '+E(b.format)+' · '+E(b.title)+(b.frame?' · Stories '+E(b.frame[0])+(b.storyTime&&b.storyTime!==b.time?' às '+E(b.storyTime):''):'')+(b.key?' · '+E(b.key):'')+'</li>').join('')+'</ul></li>'
- }).join('')+'</ul><p>Em dia normal: 6 frames de Stories, distribuídos em quatro blocos (1 + 2 + 2 + 1). A peça principal é separada dos Stories e pode ter outro horário. Domingo: Sabrina 12h–18h; Natal opcional.</p>'+
- (c.day.special||!manager()?'':'<form data-form="time"><div class="so-grid">'+select('slot','Teste do horário principal',['10:00','11:00','18:00'],wk)+select('campaign','Marca da campanha',M.brands,c.d.campaign||c.day.brand)+'</div>'+'<button class="btn primary">Salvar programação do dia</button></form>')+'</div>';
+ const dates=M.weekDates(c.date).filter(x=>liveDates.includes(x)), wk=c.d.slot&&['10:00','11:00','12:00'].includes(c.d.slot)?c.d.slot:'11:00';
+ const canPlan=manager()&&c.date>=M.local().date&&c.date>='2026-12-22'&&!Object.keys(c.done).length;
+ return '<div class="so-box"><h2>Semana · '+E(dates[0]?.split('-').reverse().join('/')||'')+' a '+E(dates.at(-1)?.split('-').reverse().join('/')||'')+'</h2><p>Meta de 6 Stories; 8 só como bônus. Dois lotes de 20 minutos (seg/qui ou outro dia útil), cinco Reels e um reserva; nada à noite.</p><ul class="so-days">'+dates.map(x=>{
+  const record=entry(x),d=M.applyMode(M.schedule(x,record.strong!==false,record.slot,record.plan),record);
+  return '<li><button class="btn small" data-date="'+x+'">'+x.slice(8)+'/'+x.slice(5,7)+' · Abrir</button> <b>'+E(d.theme)+'</b> · '+E(d.format)+(d.key?' · '+E(d.key):'')+(d.quick?' · Modo rápido':'')+'<ul>'+d.blocks.map(b=>'<li>'+E(b.time)+' · '+E(b.person)+' · '+E(b.format)+' · '+E(b.title)+(b.storyCount?' · '+b.storyCount+' Story(s)':'')+'</li>').join('')+'</ul></li>'
+ }).join('')+'</ul><p>Isis grava, Karina confere, Thiago e Karen gerenciam. Thiago participa uma vez por semana, combine antes. Sábado fecha até 15h; domingo/feriado sem obrigação nova.</p>'+
+ (canPlan?'<form data-form="time"><h3>Editar plano desta data</h3><div class="so-grid">'+select('topic','Pauta',['',...M.topics],c.d.plan?.topic||'')+select('slot','Horário principal',['10:00','11:00','12:00'],wk)+select('pace','Ritmo',['normal','pausa'],c.d.plan?.pace||'normal')+'</div><button class="btn primary">Salvar pauta e ritmo</button></form>':'<p class="so-hint">Edição da pauta por Thiago/Karen antes de publicar; histórico preservado.</p>')+'</div>';
 }
 function draw(){
- const c=context();if(c.date!==drawnDate){drawnDate=c.date;section='agora';editId=''}
+ const c=context();if(c.date!==drawnDate){drawnDate=c.date;section='agora';editId='';catalogPrefill=null;if(dateControl)dateControl.value=c.date}
  if((managers.includes(section)||section==='gestao')&&!manager()||section==='estoque'&&!stockAccess())section='agora';
  const tabs=visibleTabs(), manage=managers.includes(section)||section==='gestao';
  document.body.dataset.studioArea=section;
@@ -238,6 +266,13 @@ host.addEventListener('click',async event=>{
  try{
  const c=context(),action=b.dataset.so;
  if(visibleTabs().some(([id])=>id===action)||manager()&&managers.includes(action)){section=action;draw();return}
+ if(action==='show-top3'){const t=host.querySelector('.so-sub:has(.so-rank),.so-sub');if(t){const all=[...host.querySelectorAll('.so-sub')];const target=all.find(x=>x.querySelector('summary')?.textContent.includes('Top 3'));if(target){target.open=true;target.scrollIntoView({block:'center',behavior:'smooth'})}}return}
+ if(action==='quick-mode'||action==='bonus'){
+  if(c.day.special||c.date!==M.local().date||!window.StudioCloud?.ready)throw Error('Modo indisponível.');
+  if(action==='quick-mode')update(c.date,{quickMode:true});
+  else if(!c.block&&!c.day.quick)update(c.date,{bonus:true});
+  draw();return;
+ }
  if(b.dataset.interact||action==='change-interaction'){
   if(c.date!==M.local().date||!window.StudioCloud?.ready||!c.block)throw Error('Selecione hoje e aguarde a conexão.');
   const interact={...c.d.interact};if(action==='change-interaction')delete interact[c.block.id];
@@ -259,21 +294,22 @@ host.addEventListener('click',async event=>{
  }
  if(b.dataset.reportDate){setDate(b.dataset.reportDate);section='fechar';draw();return}
  if(b.dataset.date){section='agora';setDate(b.dataset.date);return}
- if(b.dataset.edit){editId=b.dataset.edit;draw();return}
+ if(b.dataset.edit){editId=b.dataset.edit;catalogPrefill=null;draw();return}
+ if(b.dataset.catalogPick!==undefined){if(!stockAccess())throw Error('Área do estoque.');const r=catalogRows()[Number(b.dataset.catalogPick)];if(!r||catalogKey(r)!==b.dataset.catalogKey)throw Error('Catálogo mudou. Atualize e selecione novamente.');editId='';catalogPrefill={brand:r.brand,model:r.model,mem:r.mem,color:r.color,condition:r.conditionHint==='Seminovo'?'Seminovo':'',qty:'',since:'',price:'',valid:''};draw();return}
  if(action==='copy'){if(!creativeOk(c))throw Error('Thiago deve aprovar a prévia antes de copiar.');if(c.p)copy(c.p.caption);return}
  if(action==='undo'){if(c.date!==M.local().date)throw Error('Só é possível desfazer no dia da publicação.');const done={...c.done};const key=Object.keys(done).at(-1);if(key){delete done[key];update(c.date,{done});draw();toast('Marcação desfeita. Confira a sincronização.')}return}
  if(action==='refresh'){b.disabled=true;await window.StudioSalesCatalog?.refresh();draw();if(status())toast('Catálogo ainda vencido ou indisponível. Atualize no Gestão.');else toast('Catálogo atualizado.');return}
  if(action==='archive'){view('resultados');return}
  if(action==='csv'){
   const header='data,codigo,horario_planejado,horario_registrado,respostas,whatsapp,orcamentos,vendas,motivo,blocos_marcados';
-  const rows=KEYS.map(date=>[date,entry(date)]).filter(([,d])=>d.report||Object.keys(d.done||{}).length).map(([date,d])=>{const q=d.report||{},schedule=M.schedule(date,d.strong!==false);return [date,schedule.key,q.slot??d.slot??'',d.done?.principal?.real??'',...sums.map(k=>q[k]??''),q.loss??'',Object.keys(d.done||{}).length].map(s=>'"'+String(s).replaceAll('"','""')+'"').join(',')});
+  const rows=liveDates.map(date=>[date,entry(date)]).filter(([,d])=>d.report||Object.keys(d.done||{}).length).map(([date,d])=>{const q=d.report||{},schedule=M.schedule(date,d.strong!==false);return [date,schedule.key,q.slot??d.slot??'',d.done?.principal?.real??'',...sums.map(k=>q[k]??''),q.loss??'',Object.keys(d.done||{}).length].map(s=>'"'+String(s).replaceAll('"','""')+'"').join(',')});
   download('social-studio-comercial.csv','\ufeff'+[header,...rows].join('\n'),'text/csv;charset=utf-8');return;
  }
  }catch(e){toast(e.message)}
 });
 function refreshStock(form){
  const now=M.local(),physical=form.elements.physical;
- physical.disabled=selectedDate!==now.date||!M.inWindow(now.time)||!window.StudioCloud?.ready||!(Number(form.elements.qty.value)>0);
+ physical.disabled=activeDate!==now.date||!M.inWindow(now.time)||!window.StudioCloud?.ready||!(Number(form.elements.qty.value)>0);
  if(physical.disabled)physical.checked=false;
  for(const k of ['priceChecked','pickup','trade']){const x=form.elements[k];x.disabled=!physical.checked;if(x.disabled)x.checked=false}
 }
@@ -282,7 +318,7 @@ function refreshGates(){
  if(publish)refreshPublish(publish);if(stockForm)refreshStock(stockForm);
 }
 window.setInterval(refreshGates,5000);
-host.addEventListener('input',event=>{if(event.target.form?.dataset.form==='stock')refreshStock(event.target.form)});
+host.addEventListener('input',event=>{if(event.target.name==='catalogQuery'){catalogQuery=event.target.value;const results=host.querySelector('[data-catalog-results]');if(results)results.innerHTML=catalogList(catalogQuery)}if(event.target.form?.dataset.form==='stock')refreshStock(event.target.form)});
 host.addEventListener('change',event=>{const t=event.target;
  if(t.form?.dataset.form==='publish')refreshPublish(t.form);
  if(t.form?.dataset.form==='stock')refreshStock(t.form);
@@ -298,7 +334,7 @@ host.addEventListener('submit',event=>{
    if(!c.recorded||!p||p.caption!==host.querySelector('.so-caption')?.textContent)throw Error('A legenda mudou. Atualize e confira antes de registrar.');
    const flags=flagsOf(f);
    if(!window.StudioCloud?.ready||!creativeOk(c)||!M.canRecord(p,flags))throw Error('Confira todos os itens obrigatórios antes de marcar.');
-   update(date,{done:{...done,[block.id]:{at:Date.now(),format:block.format,interaction:c.interaction?.id||null,mode:p.mode,unit:p.units[0]?.id||null,units:p.units.map(u=>u.id),slot:block.id==='principal'?(d.slot||block.time):block.time,real:now.time}}});toast('Publicação registrada. Confira a sincronização.');
+   update(date,{done:{...done,[block.id]:{at:Date.now(),format:block.format,storyCount:block.storyCount||0,interaction:c.interaction?.id||null,mode:p.mode,unit:p.units[0]?.id||null,units:p.units.map(u=>u.id),slot:block.id==='principal'?(d.slot||block.time):block.time,real:now.time}}});toast('Publicação registrada. Confira a sincronização.');
  }else if(action==='quickclose'){
    if(date!==now.date)throw Error('Selecione hoje para fechar.');
    const w=val(f,'whatsapp');if(!/^\d{1,5}$/.test(w))throw Error('Preencha a quantidade real de conversas, inclusive zero.');
@@ -319,22 +355,27 @@ host.addEventListener('submit',event=>{
    if(date!==now.date)throw Error('Atualize o estoque selecionando hoje.');
    const id=editId||[brand,model,color,mem,condition].join('-').toLowerCase();
    const u={id,brand,model,color,mem,memory:mem+' GB',qty,since,priority,battery,condition,warranty,price,valid,priceChecked,pickup:physical&&checked(f,'pickup'),trade:physical&&checked(f,'trade'),added:date,checkedDate:physical?date:'',checkedTime:physical?now.time:''};
-   update(date,{stock:[...(d.stock||[]).filter(x=>x.id!==id),u]});editId='';toast('Cadastro salvo. Confira a sincronização.');
+   update(date,{stock:[...(d.stock||[]).filter(x=>x.id!==id),u]});editId='';catalogPrefill=null;toast('Cadastro salvo. Confira a sincronização.');
  }else if(action==='close'){
    if(date>now.date)throw Error('Não é possível fechar uma data futura.');
    const n={};for(const k of sums){const x=val(f,k);if(!/^\d{1,5}$/.test(x))throw Error('Preencha todos os números, inclusive os zeros.');n[k]=Number(x)}
    const loss=val(f,'loss');if(!['Não se aplica','Preço','Sem estoque','Troca','Prazo','Sem retorno','Pagamento','Outro'].includes(loss))throw Error('Selecione um motivo de perda.');
    update(date,{report:{...n,loss,slot:done.principal?.slot||d.slot||day.blocks.find(x=>x.id==='principal').time,at:Date.now()}});toast('Fechamento salvo. Confira a sincronização.');
  }else if(action==='time'){
-   if(!manager())throw Error('A programação é responsabilidade de Thiago e Thuane.');
-   const slot=val(f,'slot'),campaign=val(f,'campaign');if(!['10:00','11:00','18:00'].includes(slot)||!M.brands.includes(campaign)||day.special)throw Error('Escolha um horário e uma marca válidos.');
-   if(done.principal)throw Error('A peça principal já foi publicada. Não mude o horário registrado.');
-   update(date,{slot,campaign});toast('Programação atualizada.');
+   if(!manager())throw Error('A programação é responsabilidade dos donos.');
+   const slot=val(f,'slot'),topic=val(f,'topic'),pace=val(f,'pace');
+   if(date<now.date||date<'2026-12-22'||Object.keys(done).length||!['10:00','11:00','12:00'].includes(slot)||topic&&!M.topics.includes(topic)||!['normal','pausa'].includes(pace))throw Error('Edite apenas pauta ainda não publicada e selecione valores válidos.');
+   update(date,{slot,plan:{topic,pace}});toast('Plano vivo atualizado. Confira a sincronização.');
  }
  draw();
  }catch(e){toast(e.message)}
 });
-const prior=renderDay;renderDay=function(){prior();if(drawnDate!==selectedDate||!host.contains(document.activeElement))draw()};
+const oldSetDate=setDate;
+setDate=function(date){if(!liveDates.includes(date)){toast('Escolha uma data até 28/02/2027.');if(dateControl)dateControl.value=activeDate;return}
+ activeDate=date;if(dateControl)dateControl.value=date;
+ if(BYDAY[date])oldSetDate(date);else{draw();window.scrollTo({top:0,behavior:'smooth'})}
+};
+const prior=renderDay;renderDay=function(){prior();if(drawnDate!==activeDate||!host.contains(document.activeElement))draw()};
 const renderView=view;view=function(name){renderView(name);if(name==='hoje')draw()};
 window.addEventListener('studio-novidades-fonte',()=>{if(section==='descoberta'&&!host.contains(document.activeElement))draw()});
 window.StudioCloud?.subscribe(analytics=>{if(!window.StudioCloud?.ready)extensions?.clear();else extensions?.setSource('csv',analytics?.records||[],analytics?.lastImport);if(!host.contains(document.activeElement))draw()});draw();

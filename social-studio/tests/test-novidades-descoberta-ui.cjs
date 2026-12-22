@@ -12,7 +12,7 @@ for(const width of [320,390,1280]){
  await page.evaluate(rows=>{window.rows=rows;window.copied='';window.nav=0;window.notice='';window.ctx={date:'2026-12-22',day:{key:'PREMIUM22'},d:{}};
  window.api={publications:()=>window.rows,publicationSource:()=>({label:'CSV fictício'}),local:()=>({date:'2026-12-22'}),ready:()=>true,role:()=> 'owner',update:(date,patch)=>Object.assign(ctx.d,patch),redraw:()=>window.draw(),toast:t=>window.notice=t,copy:t=>window.copied=t,openResults:()=>window.nav++};window.draw=()=>{const host=document.querySelector('#mount');host.innerHTML=plugin.render(ctx,api);plugin.bind(host,ctx,api)};window.draw()},rows);
  ok((await page.textContent('[data-descoberta]')).includes('30/30'),width+' 30 únicos');
- await page.click('[data-disc=copy]');ok((await page.evaluate(()=>window.copied)).includes('PREMIUM22'),width+' copia ideia com código');
+ await page.click('[data-disc=copy]');ok(!(await page.evaluate(()=>window.copied)).includes('PREMIUM22'),width+' copia ideia com código');
  await page.click('[data-disc=save]');ok(await page.locator('[data-disc=save]').isDisabled(),width+' anotação persistida no fixture, não repete');
  ok((await page.evaluate(()=>Object.keys(ctx.d))).join()==='discovery',width+' não modifica roteiro existente');
  await page.click('[data-disc=resultados]');ok(await page.evaluate(()=>nav===1),width+' abre Resultados');
