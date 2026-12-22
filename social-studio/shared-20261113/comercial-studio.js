@@ -7,7 +7,8 @@ const node=(id)=>document.getElementById(id);
 function entry(date){return M.unpack(state.notes[date],R).data}
 function update(date,fields){
  if(!window.StudioCloud?.ready)throw Error('Aguarde a conexão com o Studio antes de salvar.');
- const packed=M.pack(state.notes[date],fields,R);
+ let packed;try{packed=M.pack(state.notes[date],fields,R)}catch(e){if(/anotações deste dia estão cheias/i.test(e.message))throw Error('O registro deste dia atingiu o limite de 4.000 caracteres. Nenhuma alteração foi salva. Preserve o histórico e fale com o gestor.');throw e}
+ if(packed.length>4000)throw Error('O registro deste dia atingiu o limite compartilhado de 4.000 caracteres. Nenhuma alteração foi salva; preserve os registros anteriores.');
  StudioShared.validate('notes',date,packed);
  state.notes[date]=packed;save();
  if(state.notes[date]!==packed)throw Error('O Studio recusou a mudança. Confira o estado da sincronização.');
@@ -15,7 +16,22 @@ function update(date,fields){
 const inv=(date)=>M.inventory(KEYS.map(entry),date);
 const status=()=>{const c=window.StudioSalesCatalog?.get();return !c?.source||!!c.error||!window.StudioVendas?.fresh(c.source.atualizado,Date.now())};
 let section='agora', brand='',tag='',kind='',editId='',drawnDate='';
-const tabs=[['agora','Agora'],['estoque','Estoque parado'],['fechar','Fechamento'],['ideias','Ideias'],['semana','Semana']];
+const extensions=window.StudioNovidades;
+const tabs=[['agora','Agora'],['estoque','Estoque parado'],['fechar','Fechamento'],['ideias','Ideias'],['semana','Semana'],...(extensions?.list()||[]).filter(x=>!['radar','oferta','relatorio'].includes(x.id)).map(x=>[x.id,x.label])];
+const expanded=new Set();
+const api={entry,update,redraw:()=>draw(),toast,copy,esc:E,ready:()=>!!window.StudioCloud?.ready,role:()=>window.StudioCloud?.role||null,local:M.local,dates:()=>KEYS.slice(),publications:()=>window.StudioCloud?.ready?(extensions?.publications()||[]):[],publicationSource:()=>window.StudioCloud?.ready?extensions?.publicationSource():null,openResults:()=>view('resultados')};
+function moduleHtml(id,c,collapsible=false){
+ const x=extensions?.get(id);if(!x)return '';
+ let body;try{body=x.render(c,api)}catch(e){body='<div class="so-box"><p class="so-bad">Não foi possível abrir este recurso. O restante do Studio permanece disponível.</p></div>'}
+ const inner='<div class="sn-mount" data-novidade="'+E(id)+'">'+body+'</div>';
+ return collapsible?'<details class="sn-box" data-nov-toggle="'+E(id)+'" '+(expanded.has(id)?'open':'')+'><summary>'+E(x.label+(id==='radar'?' · '+(Array.isArray(c.d.radar?.items)?c.d.radar.items.length:0)+' referências observadas':''))+'</summary>'+inner+'</details>':inner;
+}
+function mountModules(c){
+ host.querySelectorAll('[data-nov-toggle]').forEach(el=>el.addEventListener('toggle',()=>{if(!el.isConnected)return;if(el.open)expanded.add(el.dataset.novToggle);else expanded.delete(el.dataset.novToggle)}));
+ host.querySelectorAll('[data-novidade]').forEach(el=>{try{extensions?.get(el.dataset.novidade)?.bind(el,c,api)}catch(e){el.textContent='Não foi possível abrir este recurso; o restante do Studio continua disponível.'}});
+}
+function creativeOk(c){return window.StudioNovidadesCreative?.canPublish(c)!==false}
+
 for(const nav of [$('sideNav'),$('mobileNav')])nav?.classList.add('studio-operacao-oculto');
 document.querySelector('.mast h1').textContent='Zicão Social Studio';
 document.querySelector('.mast .lead').textContent='Celulares da loja. Um bloco por vez, conversa no WhatsApp e venda.';
@@ -32,7 +48,10 @@ function context(){
  const unique=new Map();
  for(const u of pool)if(date===M.local().date&&M.physical(u,date)&&!unique.has(u.model.trim().toLowerCase()))unique.set(u.model.trim().toLowerCase(),u);
  const units=[...unique.values()].slice(0,day.unitCount),unit=units[0]||pool[0];
- return {date,d,day,done,block,unit,units,p:block?M.build(date,day,block,units):null};
+ const c={date,d,day,done,block,unit,units,p:block?M.build(date,day,block,units):null};
+ if(c.p&&window.StudioNovidadesOffer)c.p=window.StudioNovidadesOffer.decorate(c,c.p,M);
+ if(c.p&&window.StudioNovidadesCreative)c.p=window.StudioNovidadesCreative.content(c)||c.p;
+ return c;
 }
 function catalogNotice(){
  if(window.StudioCloud?.role!=='owner'||!status())return '';
@@ -43,7 +62,7 @@ function catalogNotice(){
 const flagsOf=f=>Object.fromEntries(['checked','price','phones','noData','copyReady'].map(k=>[k,f.has(k)]));
 function refreshPublish(form){
  const c=context(),b=form.querySelector('button[type=submit]'); if(!b)return;
- b.disabled=c.date!==M.local().date||!window.StudioCloud?.ready||c.p?.caption!==host.querySelector('.so-caption')?.textContent||!M.canRecord(c.p,flagsOf(new FormData(form)));
+ b.disabled=c.date!==M.local().date||!window.StudioCloud?.ready||c.p?.caption!==host.querySelector('.so-caption')?.textContent||!creativeOk(c)||!M.canRecord(c.p,flagsOf(new FormData(form)));
 }
 function agora(c){
  const {date,d,day,done,block,unit,p}=c,count=Object.keys(done).filter(id=>day.blocks.some(x=>x.id===id)).length;
@@ -57,7 +76,8 @@ function agora(c){
  if(p.mode==='produto')h+='<p class="so-good"><b>'+ (p.units.length===1?'Aparelho confirmado':'Aparelhos confirmados') +':</b> '+p.units.map(u=>E(u.model)+' · '+E(u.memory)+' · '+E(u.color)).join(' / ')+'</p>';
  else if(day.special||day.noOffer)h+='<p class="mini">Pauta sem oferta nem preço.</p>';
  else h+='<p class="so-bad">Modo educativo: '+(day.unitCount===3?'a pauta de giro só usa produtos quando os três estiverem conferidos.':'este bloco não tem aparelho confirmado para oferta.')+' Sem anúncio de estoque ou preço.</p>';
- h+='<p><b>Como gravar:</b> '+E(p.guidance)+'</p><p><b>Fala pronta:</b> '+E(p.speech)+'</p><p><b>Na tela:</b> '+E(p.overlay)+'</p><pre class="so-caption" aria-label="Legenda pronta">'+E(p.caption)+'</pre><div class="so-actions">'+button('copy','Copiar legenda')+'</div>';
+ h+='<p><b>Como gravar:</b> '+E(p.guidance)+'</p><p><b>Fala pronta:</b> '+E(p.speech)+'</p><p><b>Na tela:</b> '+E(p.overlay)+'</p><pre class="so-caption" aria-label="Legenda pronta">'+E(p.caption)+'</pre><div class="so-actions">'+(creativeOk(c)?button('copy','Copiar legenda'):'<button type="button" class="btn" disabled>Copiar após aprovação</button>')+'</div>';
+ if(!creativeOk(c))h+='<p class="so-bad">Reel ou carrossel personalizado: finalize a prévia e solicite a aprovação de Thiago na aba de criativos.</p>';
  h+='<form data-form="publish"><h3>Antes de marcar publicado · 5 itens</h3>'+
  check('checked',p.mode==='produto'?'Conferi fisicamente todos os aparelhos mostrados e sua condição.':'Confirmei: não anunciei aparelho não conferido.')+
  check('price',p.caption.includes('R$')?'Conferi preço e validade; são os mesmos da legenda.':'Não anunciei preço sem conferência.')+
@@ -118,17 +138,17 @@ function draw(){
  const c=context();if(c.date!==drawnDate){drawnDate=c.date;section='agora';editId=''}
  const st=M.reportStatus(c.d.report),attention=st!=='registrado'&&!c.day.special&&c.date<=M.local().date&&c.date>='2026-12-21';
  host.innerHTML='<div class="so-layout"><nav class="so-tabs" aria-label="Áreas do Social Studio">'+tabs.map(([id,label])=>button(id,label+(id==='fechar'&&attention?' · '+st:''),section===id?'on':'')).join('')+'</nav>'+
- (section==='agora'?agora(c):section==='estoque'?stock(c):section==='fechar'?closing(c):section==='ideias'?ideas():week(c))+'</div>';refreshGates();
+ (section==='agora'?agora(c)+(c.date>='2026-12-21'?moduleHtml('radar',c,true)+moduleHtml('oferta',c,true):''):section==='estoque'?stock(c):section==='fechar'?closing(c)+moduleHtml('relatorio',c):section==='ideias'?ideas():section==='semana'?week(c):moduleHtml(section,c))+'</div>';refreshGates();mountModules(c);
 }
 host.addEventListener('click',async event=>{
- const b=event.target.closest('button');if(!b)return;
+ const b=event.target.closest('button');if(!b||b.closest('[data-novidade]'))return;
  try{
  const c=context(),action=b.dataset.so;
  if(tabs.some(([id])=>id===action)){section=action;draw();return}
  if(b.dataset.reportDate){setDate(b.dataset.reportDate);section='fechar';draw();return}
  if(b.dataset.date){section='agora';setDate(b.dataset.date);return}
  if(b.dataset.edit){editId=b.dataset.edit;draw();return}
- if(action==='copy'){if(c.p)copy(c.p.caption);return}
+ if(action==='copy'){if(!creativeOk(c))throw Error('Thiago deve aprovar a prévia antes de copiar.');if(c.p)copy(c.p.caption);return}
  if(action==='undo'){if(c.date!==M.local().date)throw Error('Só é possível desfazer no dia da publicação.');const done={...c.done};const key=Object.keys(done).at(-1);if(key){delete done[key];update(c.date,{done});draw();toast('Marcação desfeita. Confira a sincronização.')}return}
  if(action==='refresh'){b.disabled=true;await window.StudioSalesCatalog?.refresh();draw();if(status())toast('Catálogo ainda vencido ou indisponível. Atualize no Gestão.');else toast('Catálogo atualizado.');return}
  if(action==='archive'){view('resultados');return}
@@ -158,14 +178,14 @@ host.addEventListener('change',event=>{const t=event.target;
 function val(f,k){return String(f.get(k)??'').trim()}
 function checked(f,k){return f.has(k)}
 host.addEventListener('submit',event=>{
- const form=event.target;const action=form.dataset.form;if(!action)return;event.preventDefault();
+ const form=event.target;const action=form.dataset.form;if(form.closest('[data-novidade]')||!action)return;event.preventDefault();
  try{
  const c=context(),f=new FormData(form), {date,d,day,p,block,done}=c, now=M.local();
  if(action==='publish'){
    if(date!==now.date)throw Error('Selecione hoje para registrar uma publicação.');
    if(!p||p.caption!==host.querySelector('.so-caption')?.textContent)throw Error('A legenda mudou. Atualize e confira antes de registrar.');
    const flags=flagsOf(f);
-   if(!window.StudioCloud?.ready||!M.canRecord(p,flags))throw Error('Confira todos os itens obrigatórios antes de marcar.');
+   if(!window.StudioCloud?.ready||!creativeOk(c)||!M.canRecord(p,flags))throw Error('Confira todos os itens obrigatórios antes de marcar.');
    update(date,{done:{...done,[block.id]:{at:Date.now(),mode:p.mode,unit:p.units[0]?.id||null,units:p.units.map(u=>u.id),slot:block.id==='principal'?(d.slot||block.time):block.time,real:now.time}}});toast('Publicação registrada. Confira a sincronização.');
  }else if(action==='stock'){
    const brand=val(f,'brand'),model=val(f,'model'),color=val(f,'color'),mem=Number(f.get('memory')),qty=Number(f.get('qty')),since=val(f,'since'),priority=Number(f.get('priority')), battery=val(f,'battery'), warranty=val(f,'warranty'),condition=val(f,'condition'),price=val(f,'price')?Number(f.get('price')):null,valid=val(f,'valid');
@@ -197,5 +217,6 @@ host.addEventListener('submit',event=>{
 });
 const prior=renderDay;renderDay=function(){prior();if(drawnDate!==selectedDate||!host.contains(document.activeElement))draw()};
 const renderView=view;view=function(name){renderView(name);if(name==='hoje')draw()};
-window.StudioCloud?.subscribe(()=>{if(!host.contains(document.activeElement))draw()});draw();
+window.addEventListener('studio-novidades-fonte',()=>{if(section==='descoberta'&&!host.contains(document.activeElement))draw()});
+window.StudioCloud?.subscribe(analytics=>{if(!window.StudioCloud?.ready)extensions?.clear();else extensions?.setSource('csv',analytics?.records||[],analytics?.lastImport);if(!host.contains(document.activeElement))draw()});draw();
 })();

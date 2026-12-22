@@ -1,0 +1,37 @@
+const assert=require('node:assert/strict');let count=0,registered;
+global.StudioNovidades={register(x){registered=x}};
+const M=require('../shared-20261113/novidades-descoberta.js');
+function check(label,fn){fn();count++;console.log('ok '+label)}
+const rows=Array.from({length:32},(_,i)=>({id:'p'+i,date:'2026-12-'+String(1+Math.floor(i/2)).padStart(2,'0'),hour:9+i%2,minute:10,type:i%4===0?'Reel':i%4===1?'Carrossel':'Post',text:i%3===0?'Mande X no WhatsApp. Itaú de Minas e região.':'Como escolher seu próximo celular?',reach:i%5===0?null:100+i,clicks:i%2===0?0:null,replies:i%3===0?1:null}));
+const ctx={date:'2026-12-22',day:{key:'PREMIUM22'},d:{}};
+const calls=[];
+let source=rows,ready=true,role='owner';
+const api={publications:()=>source,publicationSource:()=>({label:'CSV fictício <script>alert(1)</script>',collectedAt:'2026-12-22T13:00:00Z'}),local:()=>({date:'2026-12-22'}),ready:()=>ready,role:()=>role,update:(...x)=>calls.push(['update',...x]),redraw:()=>calls.push(['draw']),toast:x=>calls.push(['toast',x]),copy:x=>calls.push(['copy',x]),openResults:()=>calls.push(['results'])};
+check('registra plugin',()=>assert.equal(registered.id,'descoberta'));
+check('30 recentes são únicos e cronológicos',()=>{const a=M.analyse(rows,ctx.date);assert.equal(a.count,32);assert.equal(a.sample.length,30);assert.equal(a.sample[0].id,'id:p31');assert.equal(a.sample[29].id,'id:p2');assert.equal(a.complete,true)});
+check('não conta Stories nem produtoType story',()=>assert.equal(M.analyse([...rows,{...rows[0],id:'story',type:'Story'},{...rows[0],id:'story2',type:'Post',productType:'STORY'}],ctx.date).count,32));
+check('não conta post sem ID ou com URL não reconhecida',()=>{const a=M.analyse([...rows,{...rows[0],id:'',url:'https://example.test/fake'},{...rows[1],id:''}],ctx.date);assert.equal(a.count,32);assert.equal(a.missingID,2)});
+check('canonicaliza /p e /reel com mesmo shortcode',()=>{const d={...rows[0],id:'https://instagram.com/p/ABC_12/?utm=x',url:''};const e={...d,id:'https://www.instagram.com/reel/ABC_12/'};assert.equal(M.identity(d),M.identity(e));assert.equal(M.analyse([d,e],ctx.date).count,1)});
+check('dedup pelo ID; métricas não somadas',()=>{const a=M.analyse([{...rows[0],reach:20},{...rows[0],reach:50}],ctx.date);assert.equal(a.count,1);assert.equal(a.reach.total,20);assert.equal(a.duplicates,1)});
+check('dedup conservador de identidade distinta com mesma legenda/minuto',()=>{const a=M.analyse([rows[3],{...rows[3],id:'alias'}],ctx.date);assert.equal(a.count,1);assert.equal(a.duplicates,1)});
+check('recorte exclui publicação futura',()=>assert.equal(M.analyse([...rows,{...rows[0],date:'2026-12-30',id:'future'}],ctx.date).count,32));
+check('29 identificadas não geram ideia',()=>{const a=M.analyse(rows.slice(0,29),ctx.date);assert(!a.complete);assert.equal(M.idea(a,ctx),null)});
+check('data impossível excluída',()=>assert.equal(M.analyse([{...rows[0],date:'2026-02-31'}],ctx.date).count,0));
+check('timestamp convertido em SP',()=>assert.equal(M.analyse([{id:'tx',type:'Reel',timestamp:'2026-12-23T01:00:00Z',text:'Oi'}],ctx.date).sample[0].date,'2026-12-22'));
+check('fronteira empatada com minuto ausente não promete 30 certas',()=>{const a=M.analyse(Array.from({length:31},(_,i)=>({...rows[0],id:'tie'+i,date:'2026-12-20',text:'Fala '+i,hour:null,minute:null})),ctx.date);assert(a.boundary);assert(!a.complete)});
+check('zeros são conhecidos, vazios ficam ausentes',()=>{const a=M.analyse([{...rows[0],clicks:0,replies:null},{...rows[1],clicks:null,replies:0}],ctx.date);assert.equal(a.clicks.known,1);assert.equal(a.clicks.total,0);assert.equal(a.clicks.positive,0);assert.equal(a.replies.known,1)});
+check('alcance de não seguidores não inferido',()=>assert.equal(M.analyse(rows,ctx.date).nonFollowers.known,0));
+check('legenda ausente não é lacuna de CTA',()=>{const a=M.analyse([{...rows[0],text:''},{...rows[1],text:'Chame no WhatsApp da loja, Itaú de Minas.'}],ctx.date);assert.equal(a.captions,1);assert.equal(a.cta,1);assert.equal(a.regional,1)});
+check('ideia usa código do dia e texto educativo',()=>{const p=M.idea(M.analyse(rows,ctx.date),ctx);assert(p);assert.equal(p.caption.split('\n').length,5);assert.equal(p.caption.split('PREMIUM22').length,2);assert(!/R\$|desconto|estoque|promoção|garantia/.test(p.caption))});
+check('dia especial não cria pauta comercial',()=>assert.equal(M.idea(M.analyse(rows,ctx.date),{...ctx,day:{special:true,key:''}}),null));
+check('HTML não expõe legenda original nem injeta fonte',()=>{source=[...rows,{...rows[31],id:'injetado',date:'2026-12-22',text:'<img src=x onerror=alert(42)> CPF 12345678901'}];const h=M.render(ctx,api);assert(h.includes('30/30'));assert(h.includes('&lt;script&gt;'));assert(!h.includes('<script>'));assert(!h.includes('<img src=x'));assert(!h.includes('12345678901'));source=rows});
+check('editor recebe orientação de importação, sem diagnóstico incompleto',()=>{source=rows.slice(0,10);role='editor';const h=M.render(ctx,api);assert(h.includes('10/30'));assert(h.includes('Peça ao Thiago'));assert(!h.includes('data-disc="copy"'));source=rows;role='owner'});
+check('conexão indisponível bloqueia anotação',()=>{ready=false;assert(M.render(ctx,api).includes('data-disc="save" disabled'));ready=true});
+function click(action,c=ctx){const node={dataset:{disc:action},addEventListener(type,fn){assert.equal(type,'click');this.run=fn}};M.bind({querySelectorAll:()=>[node]},c,api);node.run()}
+check('botão Resultados usa navegação existente',()=>{calls.length=0;click('resultados');assert.deepEqual(calls,[['results']])});
+check('pedido Muse é apenas copiável (sem chamada externa)',()=>{calls.length=0;click('muse');assert.equal(calls[0][0],'copy');assert(calls[0][1].includes('nem publique'))});
+check('anotar mantém outros dados, salva só discovery compacta',()=>{calls.length=0;click('save');assert.equal(calls[0][0],'update');assert.equal(calls[0][1],ctx.date);assert.deepEqual(Object.keys(calls[0][2]),['discovery']);assert(JSON.stringify(calls[0][2]).length<120);assert.equal(calls[1][0],'draw');assert.equal(calls[2][0],'toast')});
+check('reanálise obrigatória se amostra insuficiente na hora do clique',()=>{source=rows.slice(0,29);calls.length=0;click('copy');assert.deepEqual(calls,[['toast','Complete e revise os 30 posts antes de copiar ou anotar.']]);source=rows});
+check('cópia da ideia preserva código do dia',()=>{calls.length=0;click('copy');assert.equal(calls[0][0],'copy');assert(calls[0][1].includes('PREMIUM22'))});
+check('assinatura muda quando a amostra muda',()=>{const a=M.analyse(rows,ctx.date),b=M.analyse([...rows,{...rows[31],id:'novo',date:'2026-12-22'}],ctx.date);assert.notEqual(a.sig,b.sig)});
+console.log(count+' verificações aprovadas');

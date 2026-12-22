@@ -14,3 +14,12 @@
 #studio-operacao .so-funnel dt{font-size:.83rem}
 #studio-operacao .so-funnel dd{margin:0;font-weight:700;overflow-wrap:anywhere}
 #studio-operacao button:disabled{opacity:.55;cursor:not-allowed}
+/* Novidades: cartões secundários não competem com o próximo bloco. */
+.sn-box{border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0}
+.sn-box>summary{cursor:pointer;font-weight:700;padding:8px;color:var(--gold);min-height:44px}
+.sn-mount{min-width:0;overflow-wrap:anywhere}
+.sn-mount [hidden]{display:none!important}
+.sn-mount textarea{width:100%;max-width:100%;min-height:90px;background:var(--bg2);color:var(--txt);padding:8px;border:1px solid var(--line);border-radius:8px}
+.sn-offer{display:grid;grid-template-columns:minmax(90px,auto) minmax(0,1fr);gap:6px 12px}
+.sn-offer dt{color:var(--muted);font-weight:700}.sn-offer dd{margin:0;overflow-wrap:anywhere}
+.sn-mount .btn{min-height:44px;white-space:normal;overflow-wrap:anywhere}

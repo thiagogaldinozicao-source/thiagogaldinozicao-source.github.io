@@ -1,0 +1,86 @@
+'use strict';
+// Testes off-line. Fixtures artificiais; sem acesso a Firebase, feed ou catálogo.
+const assert=require('node:assert/strict');
+const C=require('../shared-20261113/novidades-criativos.js');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
+const fs=require('fs'),p=require('path');
+const BASE=p.join(__dirname,'../shared-20261113/'),date='2026-12-22';
+const fresh=(format='Carrossel')=>({date,d:{},day:{format,theme:'Comparar pelo uso',brand:'iPhone',key:'PREMIUM22'},block:{id:'principal'},done:{}});
+let count=0;
+function check(cond,msg){assert(cond,msg);console.log('OK',++count,msg);}
+let c=fresh();
+check(C.available(c),'carrossel do dia disponível');
+check(C.canPublish(c),'sem ativação, não interfere na tarefa normal');
+c.d.creative={v:1,kind:'carousel',topic:'uso',seconds:18,active:true};
+check(!C.canPublish(c),'rascunho ativo sem aprovação impede principal');
+check(C.content(c).mode==='educativo'&&C.content(c).units.length===0&&!C.content(c).caption.includes('R$'),'conteúdo educativo não inventa preço nem unidade');
+check(C.content(c).caption.split('\n').length===5&&C.content(c).caption.match(/PREMIUM22/g).length===1,'legenda de 5 linhas e CTA único');
+check(C.packageFor(c,c.d.creative).slides.length===5,'carrossel tem 5 imagens');
+let fp=C.signature(c,c.d.creative);
+Object.assign(c.d.creative,{approved:fp,reviewed:fp});
+check(C.canPublish(c),'versão aprovada permite checklist padrão');
+check(!C.canPublish({...c,day:{...c.day,brand:'POCO'}}),'troca de marca invalida assinatura');
+check(C.canPublish({...c,day:{...c.day,format:'Reel'}})&&!C.content({...c,day:{...c.day,format:'Reel'}}),'troca de formato invalida criativo e não bloqueia tarefa normal');
+check(C.canPublish({...c,block:{id:'enquete'}}),'aprovação não bloqueia Stories');
+check(!C.available({...c,day:{...c.day,special:true}}),'domingo/feriado mantém calendário');
+check(!C.available({...c,day:{...c.day,noOffer:true}}),'véspera específica mantém planejamento');
+check(!C.available({...c,date:'2026-12-20'}),'histórico preservado');
+for(const seconds of [4,8,12,18,24,30]){
+ const r=fresh('Reel');r.d.creative={v:1,kind:'reel',seconds,topic:'troca',active:true};
+ const pkg=C.packageFor(r,r.d.creative);
+ check(pkg.speech.trim().split(/\s+/).length<=Math.ceil(seconds*3.2),'narração estimada cabe em '+seconds+' s');
+ check(pkg.scene[0].start===0&&pkg.scene.at(-1).end===seconds,'storyboard fecha em '+seconds+' s');
+}
+(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',args:['--no-default-browser-check']});
+ const page=await browser.newPage({viewport:{width:390,height:844}});
+ const errs=[];page.on('pageerror',e=>errs.push(e.message));
+ let index=`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;padding:12px;font:15px Arial;background:#080e18;color:white;--line:#667}.so-grid{display:grid;gap:8px}.so-check{display:block;margin:8px 0}.so-field{display:grid}.so-caption{white-space:pre-wrap;overflow-wrap:anywhere}.btn{margin:4px;min-height:40px;max-width:100%}.so-actions{display:flex;flex-wrap:wrap}</style><link rel="stylesheet" href="/novidades-criativos.css"><main id="host"></main><script>window.StudioNovidades={register(x){window.plug=x}};</script><script src="/novidades-criativos.js"></script><script>
+ window.ctx=${JSON.stringify(fresh())};window.role='editor';window.messages=[];window.copied=[];
+ function draw(){const host=document.querySelector('#host');host.innerHTML=plug.render(ctx);plug.bind(host,ctx,{entry:()=>ctx.d,update:(date,fields)=>Object.assign(ctx.d,fields),redraw:draw,toast:x=>messages.push(x),copy:x=>copied.push(x),ready:()=>true,role:()=>role,local:()=>({date:ctx.date})});}
+ draw()</script>`;
+ const blocked=[];await page.route('**/*',async route=>{const q=new URL(route.request().url());if(q.origin!=='http://studio.test'){blocked.push(q.href);await route.abort();return;}if(q.pathname==='/')await route.fulfill({body:index,contentType:'text/html; charset=utf-8'});else{const file=p.join(BASE,q.pathname.slice(1));if(fs.existsSync(file))await route.fulfill({path:file,contentType:file.endsWith('.png')?'image/png':file.endsWith('.css')?'text/css':'application/javascript; charset=utf-8'});else await route.abort();}});
+ await page.goto('http://studio.test/');
+ await page.getByText('Salvar rascunho').click();
+ check(await page.locator('[data-cr-status]').textContent().then(x=>x.includes('Aguardando')),'rascunho editorial salvo');
+ await page.getByText('Usar no bloco principal').click();
+ check(!(await page.evaluate(()=>StudioNovidadesCreative.canPublish(ctx))),'ativação exige revisão');
+ await page.getByText('Montar e ver todos os slides').click();
+ await page.waitForFunction(()=>document.querySelectorAll('.cr-slide canvas').length===5);
+ check(await page.locator('.cr-slide canvas').count()===5,'preview real de 5 artes com logo original');
+ check(await page.locator('.cr-slide canvas').first().evaluate(x=>x.width===1080&&x.height===1350),'canvas de exportação vertical');
+ check(await page.getByText('Registrar aprovação').isDisabled(),'equipe não aprova');
+ await page.evaluate(()=>{document.querySelectorAll('[data-cr-review] input').forEach(i=>i.checked=true);document.querySelector('[data-cr-review]').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));});
+ check(!(await page.evaluate(()=>StudioNovidadesCreative.canPublish(ctx))),'evento fabricado por editor não aprova pelo app');
+ check(await page.getByText('Baixar imagem 1').isDisabled(),'sem aprovação não exporta');
+ await page.evaluate(()=>{role='owner';draw()});
+ check(await page.getByText('Registrar aprovação').isDisabled(),'admin precisa ver prévia e preencher checks');
+ await page.getByText('Montar e ver todos os slides').click();await page.waitForFunction(()=>document.querySelectorAll('.cr-slide canvas').length===5);
+ for(const lab of await page.locator('[data-cr-review] input').all())await lab.check();
+ check(!await page.getByText('Registrar aprovação').isDisabled(),'5 checks liberam aprovação do dono');
+ await page.getByText('Registrar aprovação').click();
+ check(await page.evaluate(()=>StudioNovidadesCreative.canPublish(ctx)),'aprovação persistida vincula versão');
+ await page.getByText('Montar e ver todos os slides').click();await page.waitForFunction(()=>document.querySelectorAll('.cr-slide canvas').length===5);
+ const dl=page.waitForEvent('download');await page.getByText('Baixar imagem 1').click();const d=await dl;
+ const bytes=fs.readFileSync(await d.path());
+ check(bytes.toString('hex',0,8)==='89504e470d0a1a0a'&&bytes.readUInt32BE(16)===1080&&bytes.readUInt32BE(20)===1350,'PNG real gerado 1080x1350');
+ await page.getByText('Copiar legenda').click();
+ check(await page.evaluate(()=>copied[0].split('\n').length===5),'legenda aprovada copiável');
+ check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'390px sem rolagem horizontal');
+ await page.locator('select[name=topic]').selectOption('presente');await page.getByText('Salvar rascunho').click();
+ check(!(await page.evaluate(()=>StudioNovidadesCreative.canPublish(ctx))),'alterar tema elimina aprovação');
+ await page.evaluate(()=>{ctx.day.format='Reel';ctx.d={};draw()});
+ await page.locator('select[name=seconds]').selectOption('4');await page.getByText('Salvar rascunho').click();
+ await page.getByText('Usar no bloco principal').click();
+ check(await page.locator('[data-cr-script]').textContent().then(x=>x.split(/\s+/).length<=12),'narração curta 4 segundos');
+ await page.getByText('Montar e ver quadros').click();await page.waitForFunction(()=>document.querySelectorAll('.cr-slide canvas').length===1);
+ check(await page.locator('canvas').evaluate(x=>x.width===1080&&x.height===1920),'quadro Reel 1080x1920');
+ await page.evaluate(()=>{ctx.day.format='Stories';draw()});
+ check(await page.getByText('Desativar criativo antigo').isVisible()&&await page.evaluate(()=>StudioNovidadesCreative.canPublish(ctx)),'formato incompatível mostra aviso sem travar fluxo normal');
+ await page.getByText('Desativar criativo antigo').click();
+ check(await page.evaluate(()=>ctx.d.creative.active===false),'desativação preserva rascunho e programa normal');
+ check(errs.length===0,'zero erros JS: '+errs.join(';'));
+ check(blocked.length===0,'nenhuma rede externa');
+ await browser.close();
+ console.log(count+' verificações aprovadas');
+})().catch(e=>{console.error(e);process.exit(1)});

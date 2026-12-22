@@ -1,0 +1,85 @@
+// Testa o ponto de entrada real do Studio, com cloud em memória e rede externa bloqueada.
+// Com PLAYWRIGHT_MODULE e CHROME apontados para dependências instaladas localmente.
+const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
+const root=path.resolve(__dirname,'..');
+const analytics={schema:2,timezone:'America/Sao_Paulo',lastImport:'2026-12-22T11:00:00Z',records:Array.from({length:30},(_,i)=>({id:'https://www.instagram.com/p/FIXTURE_'+i+'/',date:'2026-12-'+String(21-Math.floor(i/3)).padStart(2,'0'),hour:10+i%3,minute:0,type:i%3?'Reel':'Carrossel',text:'Escolher um celular pelo uso '+(i%2?'em Itaú de Minas, mande uma mensagem no WhatsApp.':'compare uma tarefa.'),views:100+i,reach:80,impressions:null,likes:0,comments:0,shares:0,saves:1,replies:null,clicks:null,interactions:1,source:'fixture.csv'}))};
+const mock=`
+ window.__qaRole='owner'; window.__qaReady=true;window.__qaWrites=0;
+ state=StudioShared.emptyState();state.notes['2026-12-22']='Nota legada fictícia';
+ const callbacks=[];const sample=${JSON.stringify(analytics)};
+ save=function(){StudioShared.flatten(state);window.__qaWrites++};
+ window.StudioCloud={get ready(){return window.__qaReady},get role(){return window.__qaRole},authReady:true,pendingCount:0,records:new Map(),subscribe(fn){callbacks.push(fn);fn(sample);return()=>{}},plan(){return {add:[],same:[],conflicts:[]}},snapshot(){return {state,analytics:sample}},migrateLegacy(){return Promise.resolve({})}};
+ document.body.dataset.cloudLocked='false';window.__qaNotify=()=>callbacks.forEach(f=>f(sample));`;
+let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++;console.log('OK '+m)};
+(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',args:['--disable-background-networking']});
+ try{
+  for(const width of [390,1280]){
+   const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(e.message));
+   await page.clock.setFixedTime(new Date('2026-12-22T11:15:00Z'));
+   await page.route('**/*',route=>{
+    const url=new URL(route.request().url());if(url.hostname!=='studio.test'||!url.pathname.startsWith('/social-studio/'))return route.abort();
+    const relative=url.pathname.slice('/social-studio/'.length)||'index.html';
+    if(relative==='shared-20261113/cloud-runtime.js')return route.fulfill({contentType:'application/javascript',body:mock});
+    // Firebase auth and direct snapshots stay off in this no-network laboratory.
+    if(['shared-20261113/store-login.js','shared-20261113/auto-migration.js','shared-20261113/metricool-insights.js','shared-20261113/instagram-insights.js'].includes(relative))return route.fulfill({contentType:'application/javascript',body:'/* isolated fixture */'});
+    const file=path.resolve(root,relative);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();
+    const ext=path.extname(file);return route.fulfill({body:fs.readFileSync(file),contentType:{'.html':'text/html','.js':'application/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.json':'application/json','.webmanifest':'application/manifest+json'}[ext]||'text/plain'});
+   });
+   await page.goto('http://studio.test/social-studio/');await page.locator('#studio-operacao .so-tabs').waitFor();
+   await page.evaluate(()=>{setDate('2026-12-22')});
+   const h=page.locator('#studio-operacao');const tab=async name=>{await h.locator('.so-tabs [data-so="'+name+'"]').click()};
+   ok(await h.locator('[data-novidade=radar]').count()===1,width+' Radar no Agora');
+   ok(await h.locator('[data-novidade=oferta]').count()===1,width+' oferta no Agora');
+   ok(await h.locator('[data-form=publish] button[type=submit]').isDisabled(),width+' trava antiga inicia desativada');
+   for(const box of await h.locator('[data-form=publish] input[type=checkbox]').all())await box.check();
+   ok(await h.locator('[data-form=publish] button[type=submit]').isEnabled(),width+' cinco itens liberam a etapa normal');
+   await h.locator('[data-form=publish] button[type=submit]').click();
+   await tab('estoque');
+   const f=h.locator('[data-form=stock]');await f.locator('[name=model]').fill('iPhone 17');await f.locator('[name=brand]').selectOption('iPhone');await f.locator('[name=color]').fill('Azul');await f.locator('[name=memory]').fill('256');await f.locator('[name=qty]').fill('1');await f.locator('[name=price]').fill('1000');await f.locator('[name=valid]').fill('2026-12-22');await f.locator('[name=condition]').selectOption('Novo lacrado');await f.locator('[name=warranty]').selectOption('Garantia da loja');await f.locator('[name=physical]').check();await f.locator('[name=priceChecked]').check();await f.locator('button[type=submit],button.btn.primary').click();
+   await tab('agora');
+   const offer=h.locator('[data-nov-toggle=oferta]');await offer.locator('summary').click();
+   ok((await offer.innerText()).includes('Nenhum brinde autorizado'),width+' brinde não automático');
+   await offer.locator('[name=gift]').selectOption({label:'Capa protetora + película 3D'});await offer.locator('[name=approved]').check();await offer.locator('button').click();
+   ok((await h.locator('[data-form=publish]').locator('..').locator('.so-caption').textContent()).includes('Brinde confirmado'),width+' autorização do Thiago aparece na legenda');
+   await page.evaluate(()=>{window.__qaRole='editor'});await tab('agora');
+   const of=h.locator('[data-nov-toggle=oferta]');if(!(await of.getAttribute('open'))&&await of.locator('summary').isVisible())await of.locator('summary').click();
+   ok(await of.locator('[data-nov-offer]').count()===0,width+' editor não recebe autorização de brinde');
+   await page.evaluate(()=>{window.__qaRole='owner'});
+   await tab('fechar');const close=h.locator('[data-form=close]');for(const [k,v] of Object.entries({respostas:'4',whatsapp:'3',orcamentos:'2',vendas:'1'}))await close.locator('[name='+k+']').fill(v);
+   await close.locator('[name=loss]').selectOption('Preço');await close.locator('button').click();
+   const report=h.locator('[data-novidade=relatorio]');ok(await report.getByText('Semana comercial',{exact:false}).count()>0,width+' resumo semanal disponível');
+   ok((await report.innerText()).includes('Pendente'),width+' dia não preenchido continua pendente');
+   await tab('descoberta');ok(await h.locator('[data-novidade=descoberta]').count()===1,width+' descoberta usa fonte importada existente');
+   await tab('criativos');ok(await h.locator('[data-novidade=criativos]').count()===1,width+' criativos integrados');
+   await h.locator('[data-cr-form] button[type=submit]').click();await h.locator('[data-cr=activate]').click();
+   await tab('agora');ok((await h.innerText()).includes('Copiar após aprovação'),width+' copiar criativo no Agora também bloqueado');
+   for(const box of await h.locator('[data-form=publish] input[type=checkbox]').all())await box.check();
+   ok(await h.locator('[data-form=publish] button[type=submit]').isDisabled(),width+' aprovação obrigatória além de checklist da publicação');
+   await tab('criativos');await h.locator('[data-cr=preview]').click();await h.locator('[data-cr-previews] canvas').first().waitFor();
+   ok(await h.locator('[data-cr-previews] canvas').count()===5,width+' prévia de cinco imagens reais com logo existente');
+   ok(await h.locator('[data-cr=download]').first().isDisabled(),width+' download bloqueado enquanto não aprovado');
+   for(const box of await h.locator('[data-cr-review] input').all())await box.check();
+   await h.locator('[data-cr-review] button[type=submit]').click();
+   await tab('agora');for(const box of await h.locator('[data-form=publish] input[type=checkbox]').all())await box.check();
+   ok(await h.locator('[data-form=publish] button[type=submit]').isEnabled(),width+' aprovação + checklist libera somente registro');
+   ok((await h.locator('.so-caption').first().textContent()).includes('PREMIUM22')&&!(await h.locator('.so-caption').first().textContent()).includes('R$'),width+' criativo educativo mantém código, não anuncia preço');
+   const radar=h.locator('[data-nov-toggle=radar]');if(!(await radar.evaluate(x=>x.open)))await radar.locator('summary').first().click();
+   await radar.getByText('Adicionar referência manual',{exact:true}).click();const rf=radar.locator('[data-radar-form=manual]');await rf.locator('[name=url]').fill('https://www.instagram.com/reel/FICTICIO1/');await rf.locator('[name=brand]').selectOption('iPhone');await rf.locator('[name=format]').selectOption('Demonstração');await rf.locator('[name=hook]').fill('Comparação de câmera');await rf.locator('[name=views]').fill('100');await rf.locator('[name=checked]').check();await rf.locator('button').click();
+   await radar.locator('[data-radar-action=choose]').click();ok((await radar.innerText()).includes('Roteiro adaptado'),width+' Radar persiste referência e roteiro no Agora');
+   await tab('concorrentes');ok(await h.locator('[data-novidade=concorrentes] [data-comp-form]').count()===1,width+' concorrentes integrados');
+   for(const price of ['1000','1100']){
+    const cf=h.locator('[data-comp-form]');await cf.locator('[name=vendor]').fill('Loja Fictícia');await cf.locator('[name=brand]').selectOption('iPhone');await cf.locator('[name=model]').fill('iPhone 17');await cf.locator('[name=gb]').fill('256');await cf.locator('[name=color]').fill('Azul');await cf.locator('[name=condition]').selectOption('Novo lacrado');await cf.locator('[name=payment]').selectOption('Pix');await cf.locator('[name=price]').fill(price);await cf.locator('[name=observed]').check();await cf.locator('button').click();
+   }
+   ok((await h.locator('[data-novidade=concorrentes]').innerText()).includes('mudança(s) de preço comparável'),width+' nova observação equivalente mostra alerta interno');
+   await tab('semana');ok((await h.innerText()).includes('PREMIUM22')&&(await h.innerText()).includes('PARADO26'),width+' calendário anterior intacto');
+   ok(await page.evaluate(()=>StudioComercial.unpack(state.notes['2026-12-22'],StudioRoteiro).text.includes('Nota legada fictícia')),width+' nota legada preservada');
+   ok(await page.evaluate(()=>{const d=StudioComercial.unpack(state.notes['2026-12-22'],StudioRoteiro).data;return d.stock?.length===1&&!!d.done?.enquete&&d.report?.vendas===1}),width+' estoque, bloco e fechamento compartilham a nota sem sobrescrita');
+   ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' sem rolagem horizontal');
+   ok(!errors.length,width+' sem erro de JS: '+errors.join(','));
+   await page.close();
+  }
+  console.log(checks+' verificações integradas OK');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

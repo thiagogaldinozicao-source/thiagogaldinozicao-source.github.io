@@ -5,6 +5,11 @@
     "sha256": "75fc2b92519f82da93964e7106a25de263b6e8358f097d2239fe1d7541284de4"
   },
   {
+    "arquivo": "REVISAO-2026-12-22.md",
+    "bytes": 6695,
+    "sha256": "00e5f4b727ebdba4f927ce8c0fee637c1cce227924092489b254b0a305b04259"
+  },
+  {
     "arquivo": "analytics.css",
     "bytes": 2774,
     "sha256": "dfc979c6697ac7ba362444877e3a865e262de16d23a00213baf3c873f70a65ef"
@@ -36,8 +41,8 @@
   },
   {
     "arquivo": "index.html",
-    "bytes": 163276,
-    "sha256": "d83c1236920fc65dfcfa7be18e025217394ac44b024506a84988a7c80aff5112"
+    "bytes": 163867,
+    "sha256": "eddeb7a13fcae89c48c3cf0e1a79b8412101846a3946ac1de996d5905b72816f"
   },
   {
     "arquivo": "shared-20261113/analytics.css",
@@ -91,13 +96,13 @@
   },
   {
     "arquivo": "shared-20261113/comercial-studio.js",
-    "bytes": 24478,
-    "sha256": "9af6d1714907d7824a4331a38a5b2c12322c96da52436473676be16904bc9c34"
+    "bytes": 27665,
+    "sha256": "268b0dd3617a3bac320b070559dc0fb9a613208622bcad56f7ccccf959a7d69f"
   },
   {
     "arquivo": "shared-20261113/comercial.css",
-    "bytes": 2070,
-    "sha256": "fa5fce8c87395ed22731cf6388ca51a317c73271043182b4d6f712b7df259aee"
+    "bytes": 2829,
+    "sha256": "38c30cad3ae88597ae31a43aba39a7c1a3d71bae31ba9b7aabc7598220cea697"
   },
   {
     "arquivo": "shared-20261113/core.js",
@@ -126,8 +131,8 @@
   },
   {
     "arquivo": "shared-20261113/instagram-insights.js",
-    "bytes": 5785,
-    "sha256": "e8838716e850b521afda7458d61f3ae0348e9be510e7285a8e4e8ca92dc415fc"
+    "bytes": 5876,
+    "sha256": "b96c2b2df8c887245b8fffed810a5682571159514c3bdbecdfbc2e98c66c22e5"
   },
   {
     "arquivo": "shared-20261113/isis.css",
@@ -156,13 +161,48 @@
   },
   {
     "arquivo": "shared-20261113/metricool-insights.js",
-    "bytes": 8917,
-    "sha256": "f8c7ba873f3823452530bf887a23ea6089863176fc48d8376d8241a8825face2"
+    "bytes": 9008,
+    "sha256": "8604e2134661c10672413b081f46a372f3c8342c9c100f858079f521f40d50e2"
   },
   {
     "arquivo": "shared-20261113/metricool-model.js",
     "bytes": 3525,
     "sha256": "cfe7e86ec0d38db9077b19d4a05a7e56780b279c11b4d710744672d0359ad669"
+  },
+  {
+    "arquivo": "shared-20261113/novidades-concorrentes.js",
+    "bytes": 11309,
+    "sha256": "8c45b514a37d0da92c04a6704ed49a7ae27d34823512b8902eb308d180e6754c"
+  },
+  {
+    "arquivo": "shared-20261113/novidades-core.js",
+    "bytes": 3719,
+    "sha256": "fb5f8f231a06ae3f27787bf6482ff8bb61eb181fec90911b7784a40b71c8e8e5"
+  },
+  {
+    "arquivo": "shared-20261113/novidades-criativos.css",
+    "bytes": 381,
+    "sha256": "4570cad230c41414891feb91a03324bed4d863edf5ec1f2e14933191a86d08e6"
+  },
+  {
+    "arquivo": "shared-20261113/novidades-criativos.js",
+    "bytes": 18750,
+    "sha256": "37968eb7f557928d5111276745f89abe3edef46b44fd26d6718c88ffab1d1ed5"
+  },
+  {
+    "arquivo": "shared-20261113/novidades-descoberta.js",
+    "bytes": 13700,
+    "sha256": "944f335ccba431105f2d8907a1d0f197468c79e27c68afcfffc56ac89e6d731e"
+  },
+  {
+    "arquivo": "shared-20261113/novidades-oferta-relatorio.js",
+    "bytes": 8315,
+    "sha256": "eefdbd9f2d5fb273e364c6c1c336e4251c4037ac8bbbbbdc94dcfa8cceb834ba"
+  },
+  {
+    "arquivo": "shared-20261113/novidades-radar.js",
+    "bytes": 15796,
+    "sha256": "a926417824fc5ef4bc0ac6f6bb79a487ef42622cd19b162736bb1f0351bc35f1"
   },
   {
     "arquivo": "shared-20261113/operacao-20261114.js",
@@ -228,5 +268,50 @@
     "arquivo": "shared-20261113/vendas.css",
     "bytes": 2335,
     "sha256": "47497a196ae6e1444ba70512233e0b99bcf3150ef8b78a7a21603e037d1ff3a1"
+  },
+  {
+    "arquivo": "tests/novidades-20261222-core.cjs",
+    "bytes": 4870,
+    "sha256": "e236116b7e3f2ea68ecdaf28c1b252b9502cf45b314da7ed47193e0f52563abc"
+  },
+  {
+    "arquivo": "tests/novidades-20261222-ui.cjs",
+    "bytes": 10963,
+    "sha256": "285fb36122713769af510b4412575629e8d082b36972b6034529760e4e2663c7"
+  },
+  {
+    "arquivo": "tests/novidades-concorrentes.test.cjs",
+    "bytes": 3937,
+    "sha256": "088ce662c2ce7bf1c5642d773dcbe44f24f32b0f19b99ef8fb5f79895da8c2c1"
+  },
+  {
+    "arquivo": "tests/novidades-concorrentes.ui.cjs",
+    "bytes": 5138,
+    "sha256": "555a725cb81fcdacda62e4558555852e75d471b2d37b5182f27e80f3521704af"
+  },
+  {
+    "arquivo": "tests/novidades-criativos.test.cjs",
+    "bytes": 8626,
+    "sha256": "84fc86ec0477f0f0fc6be1c68640405755882e7546350e5711259b68fed8a86c"
+  },
+  {
+    "arquivo": "tests/radar-ui.test.cjs",
+    "bytes": 5585,
+    "sha256": "b94d1923e5912ba404c75293fb8d457226db8c24d127abe5528d29e36f5f4a6e"
+  },
+  {
+    "arquivo": "tests/radar.test.cjs",
+    "bytes": 4105,
+    "sha256": "27bbc08db6f8d44af219c34d38cbcf09b078477c9b7ac9f546204fe25f7840c3"
+  },
+  {
+    "arquivo": "tests/test-novidades-descoberta-ui.cjs",
+    "bytes": 3518,
+    "sha256": "5f23e15fb3060d3291bdbf11d502fc570f68481904b6bd67b48d275ddda6c8c1"
+  },
+  {
+    "arquivo": "tests/test-novidades-descoberta.cjs",
+    "bytes": 6742,
+    "sha256": "f2144451d5facffb6464cd0436837e3f19a2a23fe8bff0844edb450654b9fb9c"
   }
 ]
