@@ -82,12 +82,19 @@ let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++;console.log('OK '+m)};
    ok(await h.locator('.so-tabs [data-so=gestao]').count()===1,width+' Karen autenticada como owner tem gestão');
    await tab('oferta');ok(await h.locator('[data-novidade=oferta]').count()===1,width+' Karen acessa gestão');
    await tab('gestao-dados');
+   await h.getByText('Importar backup existente (alternativa)',{exact:true}).click();
    const gf=h.locator('[data-form=gestao-import]');
    const backup={geradoEm:'2026-12-21T20:00:00Z',produtos:[{id:'p-real',tipo:'iPhone',modelo:'iPhone 14 Pro Max',qtd:12,status:'estoque',entrada:'2026-10-01',condicao:'Seminovo',imei:'111111111111111'},{id:'p-sold',tipo:'iPhone',modelo:'iPhone 17 Pro Max',qtd:1,status:'vendido',entrada:'2026-10-03'}],vendas:[{dia:'2026-12-20',cliente:{nome:'CLIENTE_FICTICIO'},itens:[{pid:'p-sold',tipo:'iPhone',qtd:1,custo:9999}]}]};
    await gf.locator('input').setInputFiles({name:'gestao-teste.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
    await gf.locator('button').click();
    await h.getByText('Retrato de 2026-12-21',{exact:true}).waitFor();
    ok(await page.evaluate(()=>{const x=StudioComercial.unpack(state.notes['2026-12-22'],StudioRoteiro).data.gestaoInsights;return x.total===1&&x.rows.some(r=>r[0]==='iPhone 14 Pro Max'&&r[1]===12)&&!JSON.stringify(x).includes('CLIENTE_FICTICIO')&&!JSON.stringify(x).includes('111111111111111')&&!JSON.stringify(x).includes('9999')}),width+' backup local -> somente resumo por modelo sincronizável');
+   const agg={tipo:'studio-gestao-agregado-v1',asof:'2026-12-22',stock:[['iPhone 14 Pro Max',5,80,0],['iPhone 13',7,60,0]],monthly:[{month:'2026-12',orders:22,rows:[['iPhone 18 Pro Max',4],['iPhone 14 Pro Max',2]]}]};
+   await h.locator('[data-form=gestao-aggregate] textarea').fill(JSON.stringify(agg));await h.locator('[data-form=gestao-aggregate] button').click();
+   await h.getByText('Retrato de 2026-12-22',{exact:true}).waitFor();
+   ok((await h.innerText()).includes('22 vendas da loja')&&(await h.innerText()).includes('mínimo observado')&&(await h.innerText()).includes('paradas >45 dias'),width+' agregado parcial informa cobertura e não simula total');
+   ok(await page.evaluate(()=>{const x=StudioComercial.unpack(state.notes['2026-12-22'],StudioRoteiro).data.gestaoInsights;return x.partial&&x.total===6&&x.orders===22&&x.rows.some(r=>r[0]==='iPhone 13'&&r[4]===null)}),width+' agregado salvo sem inventar venda ausente');
+
 
    await page.evaluate(()=>{window.__qaRole='owner';window.__qaPerson='Thiago'});
    await tab('fechar');const close=h.locator('[data-form=close]');for(const [k,v] of Object.entries({respostas:'4',whatsapp:'3',orcamentos:'2',vendas:'1'}))await close.locator('[name='+k+']').fill(v);

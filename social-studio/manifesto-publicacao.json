@@ -6,8 +6,8 @@
   },
   {
     "arquivo": "REVISAO-2026-12-22.md",
-    "bytes": 21011,
-    "sha256": "3c67b0c527f101cc03351eefda717b67c3e05582c60e9c52d4ce396940683db2"
+    "bytes": 21948,
+    "sha256": "4aaf2798831fb847021ae49f84fa059b377dd7b4d1d79aab9a12031bf0ff2809"
   },
   {
     "arquivo": "analytics.css",
@@ -61,8 +61,8 @@
   },
   {
     "arquivo": "index.html",
-    "bytes": 164115,
-    "sha256": "690458693fd841aa02b7b4961c3392c688deea4910de021ddacfe09bee8f6062"
+    "bytes": 164113,
+    "sha256": "f352e5fbd165e45f5f69a7212b0613e8c15ea45c035a1ccbdcaa40479fef952e"
   },
   {
     "arquivo": "shared-20261113/analytics.css",
@@ -111,13 +111,13 @@
   },
   {
     "arquivo": "shared-20261113/comercial-model.js",
-    "bytes": 32641,
-    "sha256": "7506df582c96f156eb8ac51a3a06f0994c64905dfa88b0084d864dbcbad3193f"
+    "bytes": 35097,
+    "sha256": "b9c367495d625bc39d5321db84384caeb105c89ba56f6c7b7ea443df6faf05be"
   },
   {
     "arquivo": "shared-20261113/comercial-studio.js",
-    "bytes": 56183,
-    "sha256": "ec160b5c164f81e8ffbe92817259aed2fdd1c9b691c3d202206baaf2ba0761ee"
+    "bytes": 57607,
+    "sha256": "8fb14db211dfabedbb7878da8c0a56e7987d4d7d4849eb2efcfb157654b38ef8"
   },
   {
     "arquivo": "shared-20261113/comercial.css",
@@ -306,8 +306,8 @@
   },
   {
     "arquivo": "tests/novidades-20261222-ui.cjs",
-    "bytes": 24455,
-    "sha256": "57ce3bfba577a252108b0ba156ea528a0cba7019bb77de717c2607c5e186f3f4"
+    "bytes": 25481,
+    "sha256": "7825480d39e81bd91b6b2682b7908fcec348d5eb80cd821a4a75d016134c0f91"
   },
   {
     "arquivo": "tests/novidades-concorrentes.test.cjs",
@@ -341,8 +341,8 @@
   },
   {
     "arquivo": "tests/sugestoes-gestao-20261222.cjs",
-    "bytes": 2879,
-    "sha256": "5599f54dd69eb431d1e0fb5e29498ef1cbdf55f871c86e4a0a9a716b6f74122b"
+    "bytes": 4253,
+    "sha256": "cfcd76026950fd953a4f8eff2780c57d8446a70aacb14913493a79168fb62712"
   },
   {
     "arquivo": "tests/test-novidades-descoberta-ui.cjs",
