@@ -8,4 +8,4 @@ window.ZICAO_FIREBASE_CONFIG = {
 };
 
 // Só ativar após verificar e publicar as regras de datas no Firebase real.
-window.STUDIO_HORIZON_RELEASE = false;
+window.STUDIO_HORIZON_RELEASE = true;
